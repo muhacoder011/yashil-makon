@@ -1,0 +1,25 @@
+import { Routes, Route } from 'react-router-dom';
+import Layout from './Layout';
+import Home from './Home';
+import Register from './Register';
+import Login from './Login';
+import Dashboard from './Dashboard';
+import Admin from './Admin';
+import Rating from './Rating';
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="register" element={<Register />} />
+        <Route path="login" element={<Login />} />
+        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="admin" element={<Admin />} />
+        <Route path="rating" element={<Rating />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;

@@ -1,0 +1,18 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  mahalla   String
+  password  String
+  coins     Int      @default(0)
+  createdAt DateTime @default(now())
+}
