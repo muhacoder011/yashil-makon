@@ -155,3 +155,85 @@ export async function deleteUser(userId) {
     return { success: true };
   }
 }
+
+// ===== Activities =====
+export async function logActivity(userId, direction, activityType, description, coinsAwarded = 0) {
+  try {
+    return await apiRequest('/activities', {
+      method: 'POST',
+      body: JSON.stringify({ userId, direction, activityType, description, coinsAwarded }),
+    });
+  } catch {
+    // Fallback: store in localStorage
+    const activities = JSON.parse(localStorage.getItem('yashil_makon_activities') || '[]');
+    const activity = {
+      id: Date.now().toString(),
+      userId,
+      direction,
+      activityType,
+      description: description || '',
+      coinsAwarded,
+      createdAt: new Date().toISOString(),
+    };
+    activities.push(activity);
+    localStorage.setItem('yashil_makon_activities', JSON.stringify(activities));
+    return activity;
+  }
+}
+
+export async function fetchUserActivities(userId, direction = null) {
+  try {
+    const params = direction ? `?direction=${direction}` : '';
+    return await apiRequest(`/activities/${userId}${params}`);
+  } catch {
+    // Fallback to localStorage
+    const activities = JSON.parse(localStorage.getItem('yashil_makon_activities') || '[]');
+    let filtered = activities.filter(a => a.userId === userId);
+    if (direction) filtered = filtered.filter(a => a.direction === direction);
+    return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 50);
+  }
+}
+
+export async function fetchUserStats(userId) {
+  try {
+    return await apiRequest(`/stats/${userId}`);
+  } catch {
+    // Fallback to localStorage
+    const users = JSON.parse(localStorage.getItem('yashil_makon_users') || '[]');
+    const user = users.find(u => u.id === userId) || JSON.parse(localStorage.getItem('yashil_makon_user') || '{}');
+    const activities = JSON.parse(localStorage.getItem('yashil_makon_activities') || '[]').filter(a => a.userId === userId);
+    
+    const directions = ['jasorat', 'ibrat', 'ustoz', 'yashil-makon', 'mutolaa'];
+    const directionStats = directions.map(dir => {
+      const dirActivities = activities.filter(a => a.direction === dir);
+      return {
+        direction: dir,
+        coins: dirActivities.reduce((sum, a) => sum + (a.coinsAwarded || 0), 0),
+        activities: dirActivities.length,
+      };
+    });
+
+    return {
+      user: { id: user.id, name: user.name, mahalla: user.mahalla, coins: user.coins || 0 },
+      directionStats,
+      totalActivities: activities.length,
+    };
+  }
+}
+
+export async function fetchAdminActivities(limit = 100) {
+  try {
+    return await apiRequest(`/admin/activities?limit=${limit}`);
+  } catch {
+    // Fallback to localStorage
+    const activities = JSON.parse(localStorage.getItem('yashil_makon_activities') || '[]');
+    const users = JSON.parse(localStorage.getItem('yashil_makon_users') || '[]');
+    return activities
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, limit)
+      .map(a => ({
+        ...a,
+        user: users.find(u => u.id === a.userId) || { name: 'Unknown', mahalla: '—' },
+      }));
+  }
+}

@@ -6,6 +6,8 @@ import Login from './Login';
 import Dashboard from './Dashboard';
 import Admin from './Admin';
 import Rating from './Rating';
+import Yonalishlar from './Yonalishlar';
+import Profile from './Profile';
 
 function App() {
   return (
@@ -17,6 +19,8 @@ function App() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="admin" element={<Admin />} />
         <Route path="rating" element={<Rating />} />
+        <Route path="yonalishlar" element={<Yonalishlar />} />
+        <Route path="profile" element={<Profile />} />
       </Route>
     </Routes>
   );

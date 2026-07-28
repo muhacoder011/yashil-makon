@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Trophy, Medal, Award, Lock, LogOut, Trash2, RefreshCw, Users, Shield, TrendingUp, Crown } from 'lucide-react';
-import { fetchUsers, resetUserCoins, deleteUser } from './api';
+import { Trophy, Medal, Award, Lock, LogOut, Trash2, RefreshCw, Users, Shield, TrendingUp, Crown, Activity, Clock } from 'lucide-react';
+import { fetchUsers, resetUserCoins, deleteUser, fetchAdminActivities } from './api';
 
 const ADMIN_PASSWORD_KEY = 'yashil_makon_admin_password';
 const ADMIN_AUTH_KEY = 'yashil_makon_admin_auth';
@@ -8,6 +8,8 @@ const DEFAULT_ADMIN_PASSWORD = 'admin123';
 
 export default function Admin() {
   const [users, setUsers] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [activeTab, setActiveTab] = useState('users'); // 'users' | 'activities'
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -22,12 +24,27 @@ export default function Admin() {
     if (auth === 'true') {
       setAuthenticated(true);
       loadUsers();
+      loadActivities();
     }
   }, []);
 
   const loadUsers = async () => {
     const savedUsers = await fetchUsers();
     setUsers(savedUsers);
+  };
+
+  const loadActivities = async () => {
+    try {
+      const data = await fetchAdminActivities(100);
+      setActivities(data || []);
+    } catch {
+      // silent
+    }
+  };
+
+  const formatDate = (dateStr) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
 
   const handleLogin = (e) => {
@@ -272,6 +289,25 @@ export default function Admin() {
         </div>
       )}
 
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+        <button 
+          className={`btn ${activeTab === 'users' ? 'btn-primary' : 'btn-ghost'}`}
+          onClick={() => setActiveTab('users')}
+          style={{ gap: '0.35rem', fontSize: '0.85rem', padding: '0.5rem 1rem' }}
+        >
+          <Users size={16} /> Foydalanuvchilar ({users.length})
+        </button>
+        <button 
+          className={`btn ${activeTab === 'activities' ? 'btn-primary' : 'btn-ghost'}`}
+          onClick={() => { setActiveTab('activities'); loadActivities(); }}
+          style={{ gap: '0.35rem', fontSize: '0.85rem', padding: '0.5rem 1rem' }}
+        >
+          <Activity size={16} /> Faoliyatlar ({activities.length})
+        </button>
+      </div>
+
+      {activeTab === 'users' ? (<>
       {/* ===== Desktop Table (visible on larger screens) ===== */}
       <div className="glass-panel desktop-table" style={{ padding: 0, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '650px' }}>
@@ -465,6 +501,62 @@ export default function Admin() {
           })
         )}
       </div>
+
+      </>) : null}
+
+      {activeTab === 'activities' && (
+        <div className="glass-panel fade-in">
+          <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1rem' }}>
+            <Activity size={20} /> So'nggi faoliyatlar
+          </h3>
+          {activities.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
+              <Activity size={40} style={{ opacity: 0.3, marginBottom: '0.5rem' }} />
+              <p style={{ margin: 0 }}>Hozircha faoliyatlar yo'q.</p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {activities.slice(0, 50).map((act, i) => {
+                const directionColors = { jasorat: '#dc2626', ibrat: '#2563eb', ustoz: '#7c3aed', 'yashil-makon': '#16a34a', mutolaa: '#d97706' };
+                const directionIcons = { jasorat: '🦅', ibrat: '🌍', ustoz: '🎓', 'yashil-makon': '🌿', mutolaa: '📚' };
+                const color = directionColors[act.direction] || 'var(--border)';
+                const icon = directionIcons[act.direction] || '📋';
+                return (
+                  <div key={act.id || i} style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    padding: '0.6rem 0.75rem',
+                    background: 'var(--background)',
+                    borderRadius: '0.5rem',
+                    borderLeft: `3px solid ${color}`,
+                  }}>
+                    <span style={{ fontSize: '1.2rem' }}>{icon}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '0.85rem', color }}>{act.user?.name || 'Noma\'lum'}</strong>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{act.direction}</span>
+                      </div>
+                      <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {act.description || act.activityType}
+                      </p>
+                      <p style={{ margin: '0.05rem 0 0 0', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                        <Clock size={10} style={{ verticalAlign: 'middle', marginRight: '0.15rem' }} />
+                        {formatDate(act.createdAt)}
+                      </p>
+                    </div>
+                    {act.coinsAwarded > 0 && (
+                      <div style={{ background: 'var(--primary-light)', color: 'var(--primary-dark)', fontSize: '0.78rem', fontWeight: 600, padding: '0.2rem 0.5rem', borderRadius: '0.35rem', whiteSpace: 'nowrap' }}>
+                        +{act.coinsAwarded}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

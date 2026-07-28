@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { TreePine, LogOut, User, Menu, X, Leaf } from 'lucide-react';
+import { TreePine, LogOut, User, Menu, X, Leaf, Sparkles } from 'lucide-react';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -29,6 +29,10 @@ export default function Layout() {
 
   return (
     <>
+      {/* Animated background orbs */}
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
+      <div className="orb orb-3" />
       <header className="nav-header">
         <div className="container nav-container">
           <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
@@ -45,10 +49,16 @@ export default function Layout() {
           </button>
 
           <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
+            <Link to="/yonalishlar" className="nav-link" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Sparkles size={16} /> Yo'nalishlar
+            </Link>
             {user ? (
               <>
                 <Link to="/dashboard" className="nav-link" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <User size={16} /> {user.name}
+                </Link>
+                <Link to="/profile" className="nav-link" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <User size={16} /> Profil
                 </Link>
                 <Link to="/rating" className="nav-link" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <Leaf size={16} /> Reyting

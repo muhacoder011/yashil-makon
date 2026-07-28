@@ -1,8 +1,21 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Coins, Upload, Video, CheckCircle, Loader, AlertCircle, Film, Brain, Sparkles, BarChart3 } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { 
+  Coins, Upload, Video, CheckCircle, Loader, AlertCircle, Film, Brain, 
+  Sparkles, BarChart3, Shield, Globe, GraduationCap, Leaf, BookMarked,
+  TrendingUp, Target, ArrowRight, RefreshCw
+} from 'lucide-react';
 import { analyzeVideo, isAIAvailable } from './ai/VideoAnalyzer';
-import { updateUserCoins } from './api';
+import { updateUserCoins, fetchUserStats, logActivity } from './api';
+import { ALL_DIRECTIONS, DIRECTION_MODULES } from './ai/index';
+
+const DIRECTION_ICONS = {
+  'jasorat': Shield,
+  'ibrat': Globe,
+  'ustoz': GraduationCap,
+  'yashil-makon': Leaf,
+  'mutolaa': BookMarked,
+};
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -11,15 +24,20 @@ export default function Dashboard() {
   const [file, setFile] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState(''); // 'success' | 'error'
+  const [messageType, setMessageType] = useState('');
   const [recentCoins, setRecentCoins] = useState(0);
   const [progress, setProgress] = useState(0);
   const [progressText, setProgressText] = useState('');
   const [aiResult, setAiResult] = useState(null);
-  const [aiStatus, setAiStatus] = useState(null); // 'loading' | 'ready' | 'unavailable'
+  const [aiStatus, setAiStatus] = useState(null);
   const [aiInfo, setAiInfo] = useState('');
+  const [directionStats, setDirectionStats] = useState([]);
+  const [totalActivities, setTotalActivities] = useState(0);
+  const [suggestions, setSuggestions] = useState({});
+  const [loadingStats, setLoadingStats] = useState(true);
+  const [activeDirection, setActiveDirection] = useState(null);
 
-  // Check AI availability on mount
+  // Check AI availability
   useEffect(() => {
     setAiStatus('loading');
     isAIAvailable().then((status) => {
@@ -33,9 +51,37 @@ export default function Dashboard() {
     if (!savedUser) {
       navigate('/register');
     } else {
-      setUser(JSON.parse(savedUser));
+      const parsed = JSON.parse(savedUser);
+      setUser(parsed);
+      loadUserStats(parsed.id);
     }
   }, [navigate]);
+
+  // Load random quotes from AI modules
+  useEffect(() => {
+    const newSuggestions = {};
+    for (const [id, mod] of Object.entries(DIRECTION_MODULES)) {
+      if (mod.getRandomQuote) {
+        newSuggestions[id] = mod.getRandomQuote();
+      }
+    }
+    setSuggestions(newSuggestions);
+  }, []);
+
+  const loadUserStats = async (userId) => {
+    setLoadingStats(true);
+    try {
+      const stats = await fetchUserStats(userId);
+      if (stats) {
+        setDirectionStats(stats.directionStats || []);
+        setTotalActivities(stats.totalActivities || 0);
+      }
+    } catch {
+      // silent
+    } finally {
+      setLoadingStats(false);
+    }
+  };
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -61,40 +107,51 @@ export default function Dashboard() {
     setProgressText('');
 
     try {
-      // Run real AI analysis with progress callback
       const result = await analyzeVideo(file, (pct, text) => {
         setProgress(pct);
         setProgressText(text || '');
       });
 
-      // Calculate coin reward
       const coinsAwarded = result.coinsAwarded;
-      
-      // Update user coins via API (falls back to localStorage)
       const updatedUser = await updateUserCoins(user.id, coinsAwarded);
       setUser(updatedUser);
 
-      // Store AI result for display
+      // Log activities for ALL matched directions
+      if (result.isEcoFriendly) {
+        // Log primary activity
+        await logActivity(user.id, 'yashil-makon', 'video_upload', result.actionLabel, coinsAwarded);
+        
+        // Log direction bonuses for other matched directions
+        if (result.directionResults && result.directionResults.length > 0) {
+          for (const dr of result.directionResults) {
+            if (dr.direction !== 'yashil-makon' && dr.bonusCoins > 0) {
+              await logActivity(user.id, dr.direction, 'ai_detected', result.actionLabel, dr.bonusCoins);
+            }
+          }
+        }
+      }
+
+      loadUserStats(user.id);
       setAiResult(result);
       setRecentCoins(coinsAwarded);
       
-      const ecoIcon = result.isEcoFriendly ? '🌿' : '❌';
       if (result.isEcoFriendly) {
-        setMessage(`${ecoIcon} Video tahlil qilindi! ${result.actionLabel} Sizga ${coinsAwarded} tanga berildi.`);
+        const dirBonusStr = result.directionResults?.filter(d => d.direction !== 'yashil-makon').map(d => {
+          const labels = { jasorat: '🔱 Jasorat', ibrat: '🌍 Ibrat', ustoz: '🎓 Ustoz', mutolaa: '📚 Mutolaa' };
+          return `${labels[d.direction] || d.direction}+${d.bonusCoins}`;
+        }).join(' ');
+        const bonusPart = dirBonusStr ? ` (${dirBonusStr})` : '';
+        setMessage(`🌿 Video tahlil qilindi! ${result.actionLabel} Sizga ${coinsAwarded} tanga berildi.${bonusPart}`);
       } else {
-        setMessage(`${ecoIcon} Video tahlil qilindi. ${result.actionLabel}`);
+        setMessage(`❌ Video tahlil qilindi. ${result.actionLabel}`);
       }
       setMessageType(result.isEcoFriendly ? 'success' : 'info');
-      
       setFile(null);
       setAnalyzing(false);
-      
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       console.error('AI analysis error:', err);
-      setMessage(`❌ ${err.message || 'Tahlil jarayonida xatolik yuz berdi. Iltimos, qayta urinib ko\'ring.'}`);
+      setMessage(`❌ ${err.message || 'Tahlil jarayonida xatolik yuz berdi.'}`);
       setMessageType('error');
       setAnalyzing(false);
       setProgress(0);
@@ -106,6 +163,14 @@ export default function Dashboard() {
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  const refreshSuggestions = () => {
+    const newSuggestions = {};
+    for (const [id, mod] of Object.entries(DIRECTION_MODULES)) {
+      if (mod.getRandomQuote) newSuggestions[id] = mod.getRandomQuote();
+    }
+    setSuggestions(newSuggestions);
   };
 
   if (!user) return (
@@ -125,280 +190,312 @@ export default function Dashboard() {
         justifyContent: 'space-between', 
         alignItems: 'center', 
         gap: '1rem',
-        marginBottom: '2rem' 
+        marginBottom: '1.5rem' 
       }} className="fade-in">
-        <h2 style={{ margin: 0 }}>Xush kelibsiz, {user.name}!</h2>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* AI Status Badge */}
+        <div>
+          <h2 style={{ margin: 0 }}>Xush kelibsiz, {user.name}! 👋</h2>
+          <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            🏘️ {user.mahalla || 'Mahalla kiritilmagan'} · {totalActivities} ta faoliyat
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <div className="glass-panel" style={{ 
-            padding: '0.4rem 1rem', 
+            padding: '0.4rem 0.8rem', 
             display: 'flex', 
             alignItems: 'center', 
             gap: '0.4rem',
-            fontSize: '0.85rem'
+            fontSize: '0.8rem'
           }}>
-            <Brain size={16} style={{ color: aiStatus === 'ready' ? 'var(--primary)' : aiStatus === 'loading' ? '#f59e0b' : '#ef4444' }} />
+            <Brain size={14} style={{ color: aiStatus === 'ready' ? 'var(--primary)' : aiStatus === 'loading' ? '#f59e0b' : '#ef4444' }} />
             <span style={{ color: 'var(--text-secondary)' }}>
-              AI: {aiStatus === 'ready' ? 'Tayyor' : aiStatus === 'loading' ? 'Yuklanmoqda...' : 'Mavjud emas'}
+              AI: {aiStatus === 'ready' ? '✅ Tayyor' : aiStatus === 'loading' ? '⏳ Yuklanmoqda...' : '❌ Mavjud emas'}
             </span>
           </div>
           <div className="glass-panel" style={{ 
-            padding: '0.75rem 1.25rem', 
+            padding: '0.6rem 1rem', 
             display: 'flex', 
             alignItems: 'center', 
             gap: '0.5rem', 
-            background: 'var(--primary-light)',
+            background: 'linear-gradient(135deg, #fef3c7, #fde68a)',
             flexShrink: 0
           }}>
-            <Coins color="var(--primary-dark)" />
-            <strong style={{ fontSize: '1.25rem', color: 'var(--primary-dark)' }}>
-              {user.coins} Tanga
-            </strong>
+            <Coins color="#d97706" />
+            <strong style={{ fontSize: '1.1rem', color: '#92400e' }}>{user.coins} Tanga</strong>
           </div>
         </div>
       </div>
 
-      {/* Main Grid */}
+      {/* Direction Stats Row */}
       <div style={{ 
         display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', 
-        gap: 'clamp(1rem, 3vw, 2rem)' 
-      }}>
-        {/* Upload Panel */}
+        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
+        gap: '0.75rem',
+        marginBottom: '1.5rem'
+      }} className="fade-in fade-in-delay-1">
+        {ALL_DIRECTIONS.map(dir => {
+          const Icon = DIRECTION_ICONS[dir.id] || Leaf;
+          const stat = directionStats.find(s => s.direction === dir.id);
+          const isActive = activeDirection === dir.id;
+          return (
+            <div 
+              key={dir.id}
+              className="glass-panel"
+              style={{
+                padding: '0.75rem',
+                cursor: 'pointer',
+                borderTop: `3px solid ${dir.color}`,
+                background: isActive ? dir.bgGradient : undefined,
+                transition: 'all 0.3s ease',
+              }}
+              onClick={() => setActiveDirection(isActive ? null : dir.id)}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = ''; }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                <div style={{ background: dir.bgGradient, width: '30px', height: '30px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={14} color={dir.color} />
+                </div>
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: dir.color }}>{dir.name}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>🪙 {stat?.coins || 0}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>📋 {stat?.activities || 0}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Main Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'clamp(1rem, 3vw, 1.5rem)' }}>
+        {/* Left: Video Upload */}
         <div className="glass-panel fade-in fade-in-delay-1">
-          <h3 style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            {analyzing ? <Brain size={22} className="pulse" /> : <Upload size={22} />} Video Yuklash va AI Tahlil
+          <h3 style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1rem' }}>
+            {analyzing ? <Brain size={20} className="pulse" /> : <Upload size={20} />} AI Video Tahlil
           </h3>
-          <p style={{ marginBottom: '1.25rem', fontSize: '0.95rem' }}>
-            Daraxt ekkaningiz, gul sug'organingiz yoki hududni tozalaganingiz aks etgan videoni yuklang. 
-            <strong> Sun'iy intellekt (COCO-SSD)</strong> videongizni tahlil qilib, bajargan ishingizga qarab tanga beradi!
+          <p style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+            Daraxt ekish, gul parvarishi, sport, kitob o'qish yoki boshqa faol aks etgan videoni yuklang. <strong>🚀 Super AI (300 kadr/ko'p pass/10x)</strong> tahlil qilib, 5 ta yo'nalish bo'yicha tanga beradi!
           </p>
 
-          {/* AI Progress Bar (visible during analysis) */}
           {analyzing && (
-            <div style={{ marginBottom: '1.25rem' }}>
-              <div style={{ 
-                width: '100%', 
-                height: '8px', 
-                background: 'var(--border)', 
-                borderRadius: '4px',
-                overflow: 'hidden',
-                marginBottom: '0.5rem'
-              }}>
-                <div style={{ 
-                  width: `${progress}%`, 
-                  height: '100%', 
-                  background: 'linear-gradient(90deg, var(--primary), var(--primary-dark))',
-                  borderRadius: '4px',
-                  transition: 'width 0.3s ease'
-                }} />
+            <div style={{ marginBottom: '1rem' }}>
+              <div className="progress-bar" style={{ marginBottom: '0.35rem' }}>
+                <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  <Loader size={14} style={{ verticalAlign: 'middle', marginRight: '0.35rem' }} className="pulse" />
-                  {progressText || 'Tahlil qilinmoqda...'}
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  {progressText || 'AI tahlil qilmoqda...'}
                 </span>
-                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--primary-dark)' }}>
-                  {progress}%
-                </span>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary-dark)' }}>{progress}%</span>
               </div>
             </div>
           )}
 
           <form onSubmit={handleUpload}>
             <div className={`file-input-wrapper ${file ? 'has-file' : ''}`}>
-              <input 
-                ref={fileInputRef}
-                type="file" 
-                accept="video/*" 
-                onChange={handleFileChange}
-                disabled={analyzing}
-              />
-              <div className="file-input-label">
+              <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFileChange} disabled={analyzing} />
+              <div className="file-input-label" style={{ minHeight: '56px', padding: '0.65rem' }}>
                 {file ? (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    <Film size={20} />
-                    {file.name} ({formatFileSize(file.size)})
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem' }}>
+                    <Film size={16} /> {file.name} ({formatFileSize(file.size)})
                   </span>
                 ) : (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Upload size={20} />
-                    Videoni tanlash uchun bosing
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem' }}>
+                    <Upload size={16} /> Videoni tanlang
                   </span>
                 )}
               </div>
             </div>
-
-            <button 
-              type="submit" 
-              className="btn btn-primary" 
-              style={{ width: '100%', gap: '0.5rem' }} 
-              disabled={!file || analyzing}
-            >
-              {analyzing ? (
-                <><Loader size={18} className="pulse" /> AI tahlil qilmoqda...</>
-              ) : (
-                <><Sparkles size={18} /> Videoni AI bilan tahlil qilish</>
-              )}
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', gap: '0.35rem', fontSize: '0.85rem', padding: '0.6rem 1rem' }} disabled={!file || analyzing}>
+              {analyzing ? <><Loader size={15} className="pulse" /> AI tahlil qilmoqda...</> : <><Sparkles size={15} /> AI bilan tahlil qilish</>}
             </button>
           </form>
-          
-          {/* Message / Result */}
+
           {message && (
-            <div className="toast" style={{ 
-              marginTop: '1.25rem', 
-              padding: '1rem', 
-              borderRadius: '0.75rem', 
-              background: messageType === 'success' ? 'var(--primary-light)' : '#fef2f2', 
-              color: messageType === 'success' ? 'var(--primary-dark)' : '#991b1b', 
-              textAlign: 'center',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              justifyContent: 'center',
-              flexWrap: 'wrap',
-              fontSize: '0.95rem'
-            }}>
-              {messageType === 'success' ? <CheckCircle size={20} /> : <AlertCircle size={20} />}
+            <div className="toast" style={{ marginTop: '0.75rem', padding: '0.65rem', borderRadius: '0.5rem', background: messageType === 'success' ? 'var(--primary-light)' : messageType === 'info' ? '#fffbeb' : '#fef2f2', color: messageType === 'success' ? 'var(--primary-dark)' : messageType === 'info' ? '#92400e' : '#991b1b', textAlign: 'center', display: 'flex', alignItems: 'center', gap: '0.35rem', justifyContent: 'center', fontSize: '0.82rem' }}>
+              {messageType === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
               {message}
             </div>
           )}
 
-          {/* AI Analysis Details (visible after successful analysis) */}
           {aiResult && (
-            <div className="toast" style={{ 
-              marginTop: '1.25rem', 
-              padding: '1rem', 
-              borderRadius: '0.75rem', 
-              background: 'var(--surface)', 
-              border: '1px solid var(--border)'
-            }}>
-              <h4 style={{ fontSize: '0.95rem', margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <BarChart3 size={18} style={{ color: 'var(--primary)' }} /> 
-                AI Tahlil Natijalari
-              </h4>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.75rem', fontSize: '0.85rem' }}>
-                <div style={{ background: 'var(--background)', padding: '0.5rem', borderRadius: '0.5rem', textAlign: 'center' }}>
-                  <span style={{ color: 'var(--text-secondary)', display: 'block' }}>Tahlil qilingan kadrlar</span>
-                  <strong>{aiResult.totalFramesAnalyzed}</strong>
-                </div>
-                <div style={{ background: 'var(--background)', padding: '0.5rem', borderRadius: '0.5rem', textAlign: 'center' }}>
-                  <span style={{ color: 'var(--text-secondary)', display: 'block' }}>Nozik obyektlar</span>
-                  <strong>{aiResult.uniqueObjectsDetected}</strong>
-                </div>
-                <div style={{ background: 'var(--background)', padding: '0.5rem', borderRadius: '0.5rem', textAlign: 'center' }}>
-                  <span style={{ color: 'var(--text-secondary)', display: 'block' }}>Ishonchlilik</span>
-                  <strong>{aiResult.avgConfidence}%</strong>
-                </div>
-                <div style={{ background: 'var(--background)', padding: '0.5rem', borderRadius: '0.5rem', textAlign: 'center' }}>
-                  <span style={{ color: 'var(--text-secondary)', display: 'block' }}>Video davomiyligi</span>
-                  <strong>{aiResult.videoDuration}s</strong>
-                </div>
-              </div>
-
-              {aiResult.details && aiResult.details.length > 0 && (
-                <div style={{ fontSize: '0.85rem' }}>
-                  <p style={{ margin: '0 0 0.35rem 0', fontWeight: 600, color: 'var(--text-primary)' }}>Aniqlangan obyektlar:</p>
-                  {aiResult.details.slice(0, 5).map((detail, i) => (
-                    <p key={i} style={{ margin: '0.15rem 0', color: 'var(--text-secondary)' }}>
-                      {detail}
-                    </p>
-                  ))}
-                </div>
-              )}
-
-              <div style={{ 
-                marginTop: '0.75rem', 
-                padding: '0.5rem', 
-                background: 'var(--primary-light)', 
-                borderRadius: '0.5rem',
-                textAlign: 'center',
-                fontSize: '0.85rem',
-                color: 'var(--primary-dark)'
-              }}>
-                {aiResult.isEcoFriendly ? '🌿 Ekologik faoliyat aniqlandi!' : '❌ Tabiatga oid faoliyat aniqlanmadi'}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Activity Panel */}
-        <div className="glass-panel fade-in fade-in-delay-2">
-          <h3 style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Video size={22} /> Oxirgi Faoliyat
-          </h3>
-          {recentCoins > 0 ? (
-            <div>
-              <div style={{
-                background: 'linear-gradient(135deg, var(--primary-light), var(--primary))',
-                borderRadius: '0.75rem',
-                padding: '1.25rem',
-                textAlign: 'center',
-                marginBottom: '1rem'
-              }}>
-                <Sparkles size={24} style={{ color: 'white', marginBottom: '0.5rem' }} />
-                <p style={{ fontSize: '1rem', margin: 0, color: 'white' }}>
-                  Tabriklaymiz! Siz oxirgi videongiz orqali 
-                  <strong style={{ color: 'white', fontSize: '1.5rem', display: 'block', marginTop: '0.5rem' }}>
-                    +{recentCoins} Tanga
-                  </strong>
-                  yutib oldingiz.
+            <div className="toast" style={{ marginTop: '0.75rem', borderRadius: '0.75rem', background: 'var(--surface)', border: '1px solid var(--border)', fontSize: '0.82rem', overflow: 'hidden' }}>
+              {/* Header */}
+              <div style={{ background: aiResult.isEcoFriendly ? 'linear-gradient(135deg, var(--primary-light), rgba(16,185,129,0.15))' : '#fee2e2', padding: '0.7rem', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+                <p style={{ fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem', justifyContent: 'center', color: aiResult.isEcoFriendly ? 'var(--primary-dark)' : '#991b1b', fontSize: '0.88rem' }}>
+                  {aiResult.isEcoFriendly ? '🌿 Ekologik faoliyat tasdiqlandi!' : '❌ Ekologik faoliyat aniqlanmadi'}
                 </p>
-              </div>
-              
-              {aiResult && (
-                <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-                  <p style={{ fontWeight: 500, marginBottom: '0.25rem' }}>{aiResult.actionLabel}</p>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    AI model: COCO-SSD (MobileNet-v2) — {aiInfo || 'TensorFlow.js'}
+                {aiResult.isEcoFriendly && (
+                  <p style={{ margin: '0.2rem 0 0 0', fontWeight: 600, fontSize: '1.1rem', color: 'var(--primary-dark)' }}>
+                    +{recentCoins} tanga 🪙
                   </p>
+                )}
+              </div>
+              
+              <div style={{ padding: '0.65rem' }}>
+                {/* Quality score */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Tahlil sifati</span>
+                  <div style={{ flex: 1, height: '5px', background: 'var(--border)', borderRadius: '3px', overflow: 'hidden' }}>
+                    <div style={{ width: `${aiResult.analysisQuality || 0}%`, height: '100%', background: `linear-gradient(90deg, #ef4444, #f59e0b, ${aiResult.analysisQuality > 70 ? 'var(--primary)' : '#f59e0b'})`, borderRadius: '3px' }} />
+                  </div>
+                  <span style={{ fontWeight: 700, fontSize: '0.8rem', color: aiResult.analysisQuality > 70 ? 'var(--primary)' : aiResult.analysisQuality > 40 ? '#f59e0b' : '#ef4444' }}>{aiResult.analysisQuality || 0}%</span>
                 </div>
-              )}
-              
-              <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                Qancha ko'p tabiatga g'amxo'rlik qilsangiz, reytingda shuncha yuqoriga ko'tarilasiz 
-                va 1, 2, 3-o'rinlar uchun mo'ljallangan maxsus sovg'alarni yutib olish imkoniyatiga ega bo'lasiz.
-              </p>
-            </div>
-          ) : aiResult ? (
-            <div>
-              <div style={{
-                background: 'linear-gradient(135deg, #ff6b6b, #ee5a24)',
-                borderRadius: '0.75rem',
-                padding: '1.25rem',
-                textAlign: 'center',
-                marginBottom: '1rem'
-              }}>
-                <Brain size={24} style={{ color: 'white', marginBottom: '0.5rem' }} />
-                <p style={{ fontSize: '1rem', margin: 0, color: 'white' }}>
-                  Kechirasiz, videongiz ekologik faoliyatga oid emas.
-                  <strong style={{ color: 'white', fontSize: '1.5rem', display: 'block', marginTop: '0.5rem' }}>
-                    0 Tanga
-                  </strong>
-                  Tabiatga oid video yuklab, tanga ishlang!
-                </p>
+
+                {/* Key metrics grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.3rem', marginBottom: '0.5rem' }}>
+                  <div style={{ background: 'var(--background)', padding: '0.35rem', borderRadius: '0.35rem', textAlign: 'center' }}>
+                    <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)' }}>📽 Kadrlar</span>
+                    <strong style={{ fontSize: '0.9rem' }}>{aiResult.totalFramesAnalyzed}</strong>
+                  </div>
+                  <div style={{ background: 'var(--background)', padding: '0.35rem', borderRadius: '0.35rem', textAlign: 'center' }}>
+                    <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)' }}>🎯 Obyektlar</span>
+                    <strong style={{ fontSize: '0.9rem' }}>{aiResult.uniqueObjectsDetected}</strong>
+                  </div>
+                  <div style={{ background: 'var(--background)', padding: '0.35rem', borderRadius: '0.35rem', textAlign: 'center' }}>
+                    <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)' }}>🏃 Harakat</span>
+                    <strong style={{ fontSize: '0.9rem' }}>{aiResult.motionScore || 0}%</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.3rem', marginBottom: '0.5rem' }}>
+                  <div style={{ background: 'var(--background)', padding: '0.35rem', borderRadius: '0.35rem', textAlign: 'center' }}>
+                    <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)' }}>🍃 Yashillik</span>
+                    <strong style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>{aiResult.greenRatio || 0}%</strong>
+                  </div>
+                  <div style={{ background: 'var(--background)', padding: '0.35rem', borderRadius: '0.35rem', textAlign: 'center' }}>
+                    <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)' }}>⚡ Intensivlik</span>
+                    <strong style={{ fontSize: '0.9rem' }}>{aiResult.activityIntensity || 0}%</strong>
+                  </div>
+                  <div style={{ background: 'var(--background)', padding: '0.35rem', borderRadius: '0.35rem', textAlign: 'center' }}>
+                    <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)' }}>🌿 Eco Score</span>
+                    <strong style={{ fontSize: '0.9rem', color: aiResult.ecoScore > 70 ? 'var(--primary)' : aiResult.ecoScore > 40 ? '#f59e0b' : '#ef4444' }}>{aiResult.ecoScore || 0}</strong>
+                  </div>
+                </div>
+
+                {/* Direction bonuses */}
+                {aiResult.directionResults && aiResult.directionResults.length > 0 && (
+                  <div style={{ marginBottom: '0.4rem' }}>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem' }}>🎯 Yo'nalish bonuslari</span>
+                    <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+                      {aiResult.directionResults.map((dr, i) => {
+                        const labels = { 'yashil-makon': '🌿 Yashil makon', jasorat: '🔱 Jasorat', ibrat: '🌍 Ibrat', ustoz: '🎓 Ustoz', mutolaa: '📚 Mutolaa' };
+                        const colors = { 'yashil-makon': '#10b981', jasorat: '#dc2626', ibrat: '#2563eb', ustoz: '#7c3aed', mutolaa: '#d97706' };
+                        return (
+                          <span key={i} style={{ fontSize: '0.7rem', background: 'var(--background)', padding: '0.2rem 0.45rem', borderRadius: '999px', border: `1px solid ${colors[dr.direction] || 'var(--border)'}`, color: colors[dr.direction] || 'var(--text-primary)' }}>
+                            {labels[dr.direction] || dr.direction} +{dr.bonusCoins}🪙
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Detection details */}
+                {aiResult.detailedDetections && aiResult.detailedDetections.length > 0 && (
+                  <div>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem' }}>🔍 Aniqlangan obyektlar</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                      {aiResult.detailedDetections.slice(0, 5).map((d, i) => (
+                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', background: '#f8fafc', padding: '0.2rem 0.4rem', borderRadius: '0.25rem' }}>
+                          <span>{d.class}</span>
+                          <span style={{ color: 'var(--text-muted)' }}>{d.confidence}% · {d.persistence}% vaqt</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-              
-              <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-                <p style={{ fontWeight: 500, marginBottom: '0.25rem' }}>{aiResult.actionLabel}</p>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  AI model: COCO-SSD (MobileNet-v2) — {aiInfo || 'TensorFlow.js'}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-              <Brain size={40} style={{ color: 'var(--border)', marginBottom: '0.75rem' }} />
-              <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
-                Hozircha faoliyat yo'q. Birinchi videongizni yuklang va AI tahlil qilsin!
-              </p>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
-                AI holati: {aiStatus === 'ready' ? '✅ Tayyor' : aiStatus === 'loading' ? '⏳ Yuklanmoqda...' : '❌ Mavjud emas'}
-              </p>
             </div>
           )}
         </div>
+
+        {/* Right: AI Suggestions */}
+        <div className="glass-panel fade-in fade-in-delay-2">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1rem' }}>
+              <Sparkles size={20} /> AI Tavsiyalar
+            </h3>
+            <button className="btn btn-ghost" onClick={refreshSuggestions} style={{ padding: '0.25rem 0.5rem', fontSize: '0.78rem' }}>
+              <RefreshCw size={13} /> Yangilash
+            </button>
+          </div>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            {ALL_DIRECTIONS.map(dir => {
+              const quote = suggestions[dir.id];
+              return (
+                <div key={dir.id} style={{ background: dir.bgGradient, borderRadius: '0.5rem', padding: '0.6rem 0.75rem', borderLeft: `3px solid ${dir.color}` }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.15rem' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: dir.color }}><dir.icon size={13} style={{verticalAlign: 'middle'}} /> {dir.name}</span>
+                  </div>
+                  {quote && <p style={{ margin: 0, fontSize: '0.78rem', fontStyle: 'italic', color: 'var(--text-secondary)' }}>"{quote}"</p>}
+                </div>
+              );
+            })}
+          </div>
+
+          <Link to="/yonalishlar" className="btn btn-primary" style={{ width: '100%', marginTop: '0.75rem', gap: '0.35rem', fontSize: '0.85rem', padding: '0.6rem 1rem' }}>
+            <Sparkles size={15} /> Barcha yo'nalishlardagi AI yordamchilar <ArrowRight size={15} />
+          </Link>
+        </div>
+      </div>
+
+      {/* Active Direction Detail */}
+      {activeDirection && (() => {
+        const dir = ALL_DIRECTIONS.find(d => d.id === activeDirection);
+        if (!dir) return null;
+        const stat = directionStats.find(s => s.direction === dir.id);
+        const Icon = DIRECTION_ICONS[dir.id] || Leaf;
+        return (
+          <div className="toast fade-in" style={{ marginTop: '1.5rem' }}>
+            <div className="glass-panel" style={{ background: dir.bgGradient, borderTop: `3px solid ${dir.color}` }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <div style={{ width: '46px', height: '46px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.7)', border: `2px solid ${dir.color}` }}>
+                    <Icon size={22} color={dir.color} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, color: dir.color, fontSize: '1.1rem' }}><dir.icon size={20} style={{verticalAlign: 'middle'}} /> {dir.name}</h3>
+                    <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.78rem', color: dir.color, opacity: 0.7 }}>{dir.title}</p>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <div style={{ textAlign: 'center' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'block' }}>Tangalar</span>
+                    <strong style={{ color: dir.color, fontSize: '1.1rem' }}>{stat?.coins || 0}</strong>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'block' }}>Faoliyatlar</span>
+                    <strong style={{ color: dir.color, fontSize: '1.1rem' }}>{stat?.activities || 0}</strong>
+                  </div>
+                </div>
+              </div>
+              <p style={{ marginTop: '0.75rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{dir.description}</p>
+              {suggestions[dir.id] && (
+                <div style={{ marginTop: '0.5rem', padding: '0.65rem', background: 'rgba(255,255,255,0.7)', borderRadius: '0.5rem', textAlign: 'center', fontStyle: 'italic', fontSize: '0.85rem', color: dir.color }}>
+                  "✨ {suggestions[dir.id]}"
+                </div>
+              )}
+              <Link to="/yonalishlar" className="btn btn-secondary" style={{ marginTop: '0.75rem', gap: '0.35rem', fontSize: '0.82rem', padding: '0.5rem 0.9rem', color: dir.color, borderColor: dir.color }}>
+                <Sparkles size={14} /> {dir.name} yo'nalishidagi AI imkoniyatlari <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Quick Links */}
+      <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }} className="fade-in fade-in-delay-3">
+        <Link to="/yonalishlar" className="btn btn-secondary" style={{ gap: '0.35rem', padding: '0.55rem 1.2rem', fontSize: '0.85rem' }}>
+          <Sparkles size={15} /> Barcha yo'nalishlar
+        </Link>
+        <Link to="/rating" className="btn btn-secondary" style={{ gap: '0.35rem', padding: '0.55rem 1.2rem', fontSize: '0.85rem' }}>
+          <TrendingUp size={15} /> Reyting
+        </Link>
+        <Link to="/" className="btn btn-secondary" style={{ gap: '0.35rem', padding: '0.55rem 1.2rem', fontSize: '0.85rem' }}>
+          <Target size={15} /> Bosh sahifa
+        </Link>
       </div>
     </div>
   );

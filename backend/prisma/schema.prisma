@@ -9,10 +9,22 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id        String     @id @default(uuid())
+  name      String     @unique
   mahalla   String
   password  String
-  coins     Int      @default(0)
-  createdAt DateTime @default(now())
+  coins     Int        @default(0)
+  createdAt DateTime   @default(now())
+  activities Activity[]
+}
+
+model Activity {
+  id            String   @id @default(uuid())
+  userId        String
+  direction     String   // jasorat, ibrat, ustoz, yashil-makon, mutolaa
+  activityType  String   // video_upload, event, suggestion, etc.
+  description   String
+  coinsAwarded  Int      @default(0)
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id])
 }

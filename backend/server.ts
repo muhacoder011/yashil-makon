@@ -107,6 +107,101 @@ app.delete('/api/users/:id', async (req, res) => {
   }
 });
 
+// ===== Activities =====
+
+// Log an activity
+app.post('/api/activities', async (req, res) => {
+  const { userId, direction, activityType, description, coinsAwarded } = req.body;
+  if (!userId || !direction || !activityType) {
+    return res.status(400).json({ error: 'userId, direction va activityType talab qilinadi' });
+  }
+  try {
+    const activity = await prisma.activity.create({
+      data: { userId, direction, activityType, description: description || '', coinsAwarded: coinsAwarded || 0 }
+    });
+    res.json(activity);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// Get user's activities
+app.get('/api/activities/:userId', async (req, res) => {
+  const { userId } = req.params;
+  const { direction, limit } = req.query;
+  try {
+    const where = { userId };
+    if (direction) where.direction = direction;
+    const activities = await prisma.activity.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: limit ? parseInt(limit) : 50,
+    });
+    res.json(activities);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// Get user stats per direction
+app.get('/api/stats/:userId', async (req, res) => {
+  const { userId } = req.params;
+  try {
+    // Get total coins per direction
+    const directionCoins = await prisma.activity.groupBy({
+      by: ['direction'],
+      where: { userId },
+      _sum: { coinsAwarded: true },
+      _count: { id: true },
+    });
+
+    // Get total activities count
+    const totalActivities = await prisma.activity.count({ where: { userId } });
+
+    // Get user
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
+
+    // Build direction stats
+    const directions = ['jasorat', 'ibrat', 'ustoz', 'yashil-makon', 'mutolaa'];
+    const stats = directions.map(dir => {
+      const found = directionCoins.find(d => d.direction === dir);
+      return {
+        direction: dir,
+        coins: found?._sum?.coinsAwarded || 0,
+        activities: found?._count?.id || 0,
+      };
+    });
+
+    res.json({
+      user: { id: user.id, name: user.name, mahalla: user.mahalla, coins: user.coins },
+      directionStats: stats,
+      totalActivities,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// Get all activities (admin)
+app.get('/api/admin/activities', async (req, res) => {
+  const { limit } = req.query;
+  try {
+    const activities = await prisma.activity.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: limit ? parseInt(limit) : 100,
+      include: { user: { select: { name: true, mahalla: true } } },
+    });
+    res.json(activities);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
 const PORT = 3001;
 app.listen(PORT, () => {
   console.log(`Backend server running on http://localhost:${PORT}`);

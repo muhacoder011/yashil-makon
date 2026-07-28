@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Leaf, Trophy, Video, TreePine, ArrowRight } from 'lucide-react';
+import { Leaf, Trophy, Video, TreePine, ArrowRight, Sparkles, Shield, Globe, GraduationCap, BookMarked } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -38,13 +38,78 @@ export default function Home() {
           jarayonni videoga oling va AI orqali tangalar yig'ing. Har 2 haftada eng 
           faol ishtirokchilar qimmatbaho sovg'alar bilan taqdirlanadi!
         </p>
-        <Link to="/register" className="btn btn-primary" style={{ 
-          fontSize: 'clamp(1rem, 2vw, 1.125rem)', 
-          padding: '0.875rem 2.5rem',
-          gap: '0.5rem'
+        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <Link to="/register" className="btn btn-primary" style={{ 
+            fontSize: 'clamp(1rem, 2vw, 1.125rem)', 
+            padding: '0.875rem 2.5rem',
+            gap: '0.5rem'
+          }}>
+            Hozir qo'shiling <ArrowRight size={20} />
+          </Link>
+          <Link to="/yonalishlar" className="btn btn-secondary" style={{ 
+            fontSize: 'clamp(1rem, 2vw, 1.125rem)', 
+            padding: '0.875rem 2.5rem',
+            gap: '0.5rem'
+          }}>
+            <Sparkles size={20} /> Yo'nalishlar
+          </Link>
+        </div>
+      </section>
+
+      {/* 5 Directions Section */}
+      <section style={{ marginTop: '4rem', marginBottom: '3rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }} className="fade-in">
+          <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', color: 'var(--primary-dark)', marginBottom: '0.75rem' }}>
+            <Sparkles size={24} style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            5 Ta Asosiy Yo'nalish
+          </h2>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto' }}>
+            Har bir yo'nalish o'zining AI yordamchisiga ega. Quyidagi yo'nalishlar bo'yicha faoliyat olib boring va AI dan tavsiyalar oling.
+          </p>
+        </div>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: 'clamp(0.75rem, 2vw, 1.25rem)',
         }}>
-          Hozir qo'shiling <ArrowRight size={20} />
-        </Link>
+          {[
+            { icon: Shield, color: '#dc2626', bg: '#fef2f2', name: 'Jasorat', desc: 'Vatanparvarlik va sog\'lom turmush', link: '/yonalishlar' },
+            { icon: Globe, color: '#2563eb', bg: '#eff6ff', name: 'Ibrat farzandlari', desc: 'Xorijiy tillar va Ibrat academy', link: '/yonalishlar' },
+            { icon: GraduationCap, color: '#7c3aed', bg: '#f5f3ff', name: 'Ustoz Al', desc: 'Kasb-hunar va fan olimpiadalari', link: '/yonalishlar' },
+            { icon: TreePine, color: '#16a34a', bg: '#f0fdf4', name: 'Yashil makon', desc: 'Ekologiya va obodonlashtirish', link: '/yonalishlar' },
+            { icon: BookMarked, color: '#d97706', bg: '#fffbeb', name: 'Mutolaa', desc: 'Kitobxonlik va mutolaa marafoni', link: '/yonalishlar' },
+          ].map((dir, i) => (
+            <Link key={i} to={dir.link} className={`glass-panel fade-in fade-in-delay-${i + 1}`} style={{
+              textAlign: 'center',
+              padding: '1.75rem 1.25rem',
+              borderTop: `4px solid ${dir.color}`,
+              textDecoration: 'none',
+              color: 'inherit',
+              cursor: 'pointer',
+              position: 'relative',
+              overflow: 'hidden',
+            }}>
+              <div style={{
+                background: `linear-gradient(135deg, ${dir.bg}, ${dir.color}15)`,
+                width: '60px',
+                height: '60px',
+                borderRadius: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 0.75rem',
+                transition: 'all 0.3s ease',
+              }}
+                className="float"
+              >
+                <dir.icon size={28} color={dir.color} />
+              </div>
+              <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.95rem', color: dir.color }}>{dir.name}</h4>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{dir.desc}</p>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Steps Section */}
