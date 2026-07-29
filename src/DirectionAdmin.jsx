@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lightbulb, BookTemplate, Quote, Users, Activity, Target, List, Star, CheckCircle, Shield, Globe, GraduationCap, Leaf, BookMarked, Sparkles, TrendingUp, Clock, Crown } from 'lucide-react';
 import { ALL_DIRECTIONS, DIRECTION_MODULES, DIRECTION_GUIDES, getDirectionById, getDirectionDesign } from './ai/index';
-import { fetchAdminActivities } from './api';
+import { fetchAdminActivities, fetchUsers } from './api';
 
 const DIRECTION_ICONS = {
   jasorat: Shield,
@@ -30,17 +30,26 @@ export default function DirectionAdmin() {
   useEffect(() => {
     if (!direction) return;
 
-    // Load activities
-    const saved = JSON.parse(localStorage.getItem('yashil_makon_activities') || '[]');
-    const savedUsers = JSON.parse(localStorage.getItem('yashil_makon_users') || '[]');
-    
-    // Filter by this direction
-    const dirActivities = saved.filter(a => a.direction === id)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    setAllActivities(dirActivities);
-    setUsers(savedUsers);
+    // Load activities and users from API
+    const loadData = async () => {
+      try {
+        const [activitiesData, usersData] = await Promise.all([
+          fetchAdminActivities(1000),
+          fetchUsers()
+        ]);
+        // Filter by this direction
+        const dirActivities = (activitiesData || [])
+          .filter(a => a.direction === id)
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        setAllActivities(dirActivities);
+        setUsers(usersData || []);
+      } catch {
+        // silent
+      }
+    };
+    loadData();
 
-    // Load custom quotes
+    // Load custom quotes (stored locally as they're admin-specific)
     const savedQuotes = JSON.parse(localStorage.getItem(`yashil_makon_quotes_${id}`) || '[]');
     setCustomQuotes(savedQuotes);
   }, [id, direction]);

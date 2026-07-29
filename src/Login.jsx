@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Phone, User } from 'lucide-react';
 import { loginUser } from './api';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [loginMethod, setLoginMethod] = useState('name'); // 'name' | 'phone'
   const [formData, setFormData] = useState({
-    name: '',
+    login: '',
     password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -23,18 +24,19 @@ export default function Login() {
     setLoading(true);
     setError('');
 
-    if (!formData.name || !formData.password) {
+    if (!formData.login || !formData.password) {
       setError("Iltimos, barcha maydonlarni to'ldiring!");
       setLoading(false);
       return;
     }
 
     try {
-      await loginUser(formData.name, formData.password);
-      setLoading(false);
+      const isPhone = loginMethod === 'phone';
+      await loginUser(formData.login, formData.password, isPhone);
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
+    } finally {
       setLoading(false);
     }
   };
@@ -42,7 +44,7 @@ export default function Login() {
   return (
     <div className="container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
       <div className="glass-panel" style={{ width: '100%', maxWidth: '400px', margin: '1rem' }}>
-        <h2 style={{ textAlign: 'center', marginBottom: '2rem', color: 'var(--primary-dark)' }}>Tizimga Kirish</h2>
+        <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', color: 'var(--primary-dark)' }}>Tizimga Kirish</h2>
         
         {error && (
           <div className="toast" style={{ 
@@ -59,15 +61,37 @@ export default function Login() {
         )}
         
         <form onSubmit={handleSubmit}>
+          {/* Login method toggle */}
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+            <button
+              type="button"
+              onClick={() => { setLoginMethod('name'); setFormData({ ...formData, login: '' }); }}
+              className={`btn ${loginMethod === 'name' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: 1, fontSize: '0.85rem', padding: '0.6rem' }}
+            >
+              <User size={16} /> Ism bilan
+            </button>
+            <button
+              type="button"
+              onClick={() => { setLoginMethod('phone'); setFormData({ ...formData, login: '' }); }}
+              className={`btn ${loginMethod === 'phone' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: 1, fontSize: '0.85rem', padding: '0.6rem' }}
+            >
+              <Phone size={16} /> Telefon bilan
+            </button>
+          </div>
+
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>Ism Familiya</label>
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>
+              {loginMethod === 'name' ? 'Ism Familiya' : 'Telefon raqam'}
+            </label>
             <input 
-              type="text" 
-              name="name" 
+              type={loginMethod === 'phone' ? 'tel' : 'text'}
+              name="login" 
               className="input-field" 
-              placeholder="Masalan: Ali Valiyev" 
+              placeholder={loginMethod === 'name' ? 'Masalan: Ali Valiyev' : '+998 XX XXX-XX-XX'}
               required 
-              value={formData.name}
+              value={formData.login}
               onChange={handleChange}
             />
           </div>

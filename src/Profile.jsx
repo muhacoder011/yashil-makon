@@ -4,7 +4,7 @@ import {
   Coins, Loader, Sparkles, Shield, Globe, GraduationCap, Leaf, BookMarked,
   TrendingUp, Calendar, Clock, User, ArrowRight, RefreshCw, Activity
 } from 'lucide-react';
-import { fetchUserStats, fetchUserActivities } from './api';
+import { fetchUserStats, fetchUserActivities, getStoredUser, isAuthenticated } from './api';
 import { ALL_DIRECTIONS, DIRECTION_MODULES } from './ai/index';
 
 const DIRECTION_ICONS = {
@@ -24,14 +24,15 @@ export default function Profile() {
   const [activeFilter, setActiveFilter] = useState('all');
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('yashil_makon_user');
-    if (!savedUser) {
+    if (!isAuthenticated()) {
       navigate('/login');
       return;
     }
-    const parsed = JSON.parse(savedUser);
-    setUser(parsed);
-    loadData(parsed.id);
+    const parsed = getStoredUser();
+    if (parsed) {
+      setUser(parsed);
+      loadData(parsed.id);
+    }
   }, [navigate]);
 
   const loadData = async (userId) => {

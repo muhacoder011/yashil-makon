@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, UserPlus, Phone } from 'lucide-react';
 import { registerUser } from './api';
 
 export default function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
+    phone: '',
     mahalla: '',
     password: '',
   });
@@ -37,11 +38,11 @@ export default function Register() {
     }
 
     try {
-      await registerUser(formData.name, formData.mahalla, formData.password);
-      setLoading(false);
+      await registerUser(formData.name, formData.mahalla, formData.password, formData.phone);
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
+    } finally {
       setLoading(false);
     }
   };
@@ -49,7 +50,7 @@ export default function Register() {
   return (
     <div className="container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
       <div className="glass-panel" style={{ width: '100%', maxWidth: '400px', margin: '1rem' }}>
-        <h2 style={{ textAlign: 'center', marginBottom: '2rem', color: 'var(--primary-dark)' }}>Ro'yxatdan O'tish</h2>
+        <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', color: 'var(--primary-dark)' }}>Ro'yxatdan O'tish</h2>
         
         {error && (
           <div className="toast" style={{ 
@@ -75,6 +76,21 @@ export default function Register() {
               placeholder="Masalan: Ali Valiyev" 
               required 
               value={formData.name}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>
+              <Phone size={14} style={{ marginRight: '0.3rem', verticalAlign: 'middle' }} />
+              Telefon raqam (ixtiyoriy)
+            </label>
+            <input 
+              type="tel" 
+              name="phone" 
+              className="input-field" 
+              placeholder="+998 XX XXX-XX-XX" 
+              value={formData.phone}
               onChange={handleChange}
             />
           </div>

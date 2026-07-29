@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { TreePine, LogOut, User, Menu, X, Leaf, Sparkles } from 'lucide-react';
+import { getToken, getStoredUser, clearToken, fetchCurrentUser, isAuthenticated } from './api';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -9,9 +10,19 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('yashil_makon_user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    // Try to fetch current user from backend using token
+    if (getToken()) {
+      const stored = getStoredUser();
+      if (stored) setUser(stored);
+      // Silently refresh user data from backend
+      fetchCurrentUser().then(u => {
+        if (u) setUser(u);
+      }).catch(() => {
+        // If token expired, user will be null
+        if (!getToken()) setUser(null);
+      });
+    } else {
+      setUser(null);
     }
   }, [location]);
 
@@ -21,7 +32,7 @@ export default function Layout() {
   }, [location.pathname]);
 
   const handleLogout = () => {
-    localStorage.removeItem('yashil_makon_user');
+    clearToken();
     setUser(null);
     setMenuOpen(false);
     navigate('/');

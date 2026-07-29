@@ -838,6 +838,182 @@ form > div {
 }
 
 /* ============================================================
+   ENHANCED MOBILE RESPONSIVENESS
+   ============================================================ */
+
+/* Small phones (320px - 480px) */
+@media (max-width: 480px) {
+  .container { padding: 0 0.75rem; }
+  
+  .glass-panel { padding: 1rem; border-radius: var(--radius-md); }
+  
+  h1 { font-size: 1.4rem !important; }
+  h2 { font-size: 1.15rem !important; }
+  h3 { font-size: 1.05rem !important; }
+  p { font-size: 0.9rem; }
+  
+  .btn { 
+    padding: 0.65rem 1.1rem; 
+    font-size: 0.85rem; 
+    min-height: 44px;
+  }
+  
+  .input-field { 
+    padding: 0.7rem 0.85rem; 
+    font-size: 0.88rem;
+    margin-bottom: 0.75rem;
+  }
+  
+  label { font-size: 0.82rem; }
+  
+  .brand { font-size: 1.15rem; }
+  
+  .nav-header { padding: 0.6rem 0; }
+  
+  .site-footer { padding: 1.25rem 0; }
+  .site-footer p { font-size: 0.78rem; }
+  
+  /* Stack direction cards */
+  [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+  
+  /* Fix direction header */
+  .direction-header {
+    padding: 1.25rem !important;
+  }
+  
+  .direction-header > div > div {
+    flex-direction: column !important;
+    text-align: center !important;
+  }
+  
+  /* Full width buttons in mobile */
+  .btn-mobile-full { width: 100% !important; }
+  
+  /* Adjust modal for small screens */
+  .modal-content { max-height: 80vh; }
+  
+  /* Stats grid single column */
+  [class*="stats-grid"],
+  [style*="display: grid"][style*="gap"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Medium phones (481px - 768px) */
+@media (min-width: 481px) and (max-width: 768px) {
+  .container { padding: 0 1.25rem; }
+  
+  .glass-panel { padding: 1.25rem; }
+  
+  h1 { font-size: 1.6rem !important; }
+  h2 { font-size: 1.25rem !important; }
+  
+  .brand { font-size: 1.25rem; }
+  
+  /* Two-column grids where possible */
+  [style*="grid-template-columns: repeat(auto-fit"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* All mobile (max-width: 768px) */
+@media (max-width: 768px) {
+  .container { padding: 0 1rem; }
+  
+  /* Mobile menu improvements */
+  .nav-links.open {
+    animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .nav-links .btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+  
+  .glass-panel {
+    padding: 1.25rem;
+    border-radius: var(--radius-lg);
+  }
+  
+  /* Fix profile page header */
+  [class*="fade-in"] > [style*="flex-wrap: wrap"] {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: center !important;
+  }
+  
+  /* Fix hero section */
+  section[style*="text-align: center"] {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  
+  /* Make tables scrollable horizontally */
+  table, 
+  [style*="overflow-x"] {
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Better touch targets */
+  .nav-link,
+  .btn,
+  button,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+  
+  /* Fix direction page layouts */
+  .dir-jasorat .direction-header::after,
+  .dir-ibrat .direction-header::after,
+  .dir-ustoz .direction-header::after,
+  .dir-yashil-makon .direction-header::after,
+  .dir-mutolaa .direction-header::after {
+    display: none;
+  }
+  
+  /* Remove hover effects on mobile (prevents sticky hover) */
+  .glass-panel:hover {
+    transform: none !important;
+  }
+  
+  .glass-panel::before {
+    display: none;
+  }
+  
+  /* Profile stats */
+  [style*="display: flex"][style*="gap: 1.5rem"][style*="flex-wrap: wrap"] {
+    gap: 1rem !important;
+  }
+  
+  /* Activity filter buttons */
+  [style*="display: flex"][style*="gap: 0.5rem"][style*="overflow-x"] {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.5rem;
+  }
+  [style*="display: flex"][style*="gap: 0.5rem"][style*="overflow-x"]::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Direction tabs on mobile */
+  .direction-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+  }
+  .direction-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ============================================================
    YO'NALISHLAR — UNIQUE DIRECTION STYLES
    ============================================================ */
 

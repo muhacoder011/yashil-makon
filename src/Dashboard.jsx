@@ -6,7 +6,7 @@ import {
   TrendingUp, Target, ArrowRight, RefreshCw
 } from 'lucide-react';
 import { analyzeVideo, isAIAvailable } from './ai/VideoAnalyzer';
-import { updateUserCoins, fetchUserStats, logActivity } from './api';
+import { updateUserCoins, fetchUserStats, logActivity, getStoredUser, isAuthenticated } from './api';
 import { ALL_DIRECTIONS, DIRECTION_MODULES } from './ai/index';
 
 const DIRECTION_ICONS = {
@@ -47,13 +47,14 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('yashil_makon_user');
-    if (!savedUser) {
+    if (!isAuthenticated()) {
       navigate('/register');
     } else {
-      const parsed = JSON.parse(savedUser);
-      setUser(parsed);
-      loadUserStats(parsed.id);
+      const parsed = getStoredUser();
+      if (parsed) {
+        setUser(parsed);
+        loadUserStats(parsed.id);
+      }
     }
   }, [navigate]);
 
