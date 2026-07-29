@@ -50,7 +50,7 @@ export default function Rating() {
   const topUser = users.length > 0 ? users[0] : null;
 
   return (
-    <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 1.5rem' }}>
+    <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 3rem' }}>
       {/* Header */}
       <div className="fade-in" style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         <div style={{

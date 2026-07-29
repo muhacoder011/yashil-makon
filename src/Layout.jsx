@@ -37,7 +37,7 @@ export default function Layout() {
         <div className="container nav-container">
           <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
             <TreePine size={28} />
-            Yashil Makon
+            Toshloq bollar
           </Link>
 
           <button 
@@ -88,7 +88,7 @@ export default function Layout() {
       </main>
       <footer className="site-footer">
         <div className="container">
-          <p>&copy; {new Date().getFullYear()} Yashil Makon — Tabiatni Asrang! Barcha huquqlar himoyalangan.</p>
+          <p>&copy; {new Date().getFullYear()} Toshloq bollar — Tabiatni Asrang! Barcha huquqlar himoyalangan.</p>
         </div>
       </footer>
     </>

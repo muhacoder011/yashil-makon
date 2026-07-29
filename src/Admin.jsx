@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Trophy, Medal, Award, Lock, LogOut, Trash2, RefreshCw, Users, Shield, TrendingUp, Crown, Activity, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Trophy, Medal, Award, Lock, LogOut, Trash2, RefreshCw, Users, Shield, TrendingUp, Crown, Activity, Clock, Compass, ArrowRight } from 'lucide-react';
 import { fetchUsers, resetUserCoins, deleteUser, fetchAdminActivities } from './api';
+import { ALL_DIRECTIONS, getDirectionDesign } from './ai/index';
 
 const ADMIN_PASSWORD_KEY = 'yashil_makon_admin_password';
 const ADMIN_AUTH_KEY = 'yashil_makon_admin_auth';
@@ -17,6 +19,8 @@ export default function Admin() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [directionsStats, setDirectionsStats] = useState([]);
+  const navigate = useNavigate();
 
   // Check if already authenticated
   useEffect(() => {
@@ -175,8 +179,25 @@ export default function Admin() {
   const avgCoins = users.length > 0 ? Math.round(totalCoins / users.length) : 0;
   const topUser = users.length > 0 ? users[0] : null;
 
+  // Calculate direction stats
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem('yashil_makon_activities') || '[]');
+    const stats = ALL_DIRECTIONS.map(d => {
+      const dirActivities = saved.filter(a => a.direction === d.id);
+      const coins = dirActivities.reduce((sum, a) => sum + (a.coinsAwarded || 0), 0);
+      const uniqueUsers = new Set(dirActivities.map(a => a.userId));
+      return {
+        ...d,
+        activitiesCount: dirActivities.length,
+        totalCoins: coins,
+        usersCount: uniqueUsers.size,
+      };
+    });
+    setDirectionsStats(stats);
+  }, [activities]);
+
   return (
-    <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 1.5rem' }}>
+    <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 3rem' }}>
       {/* Header */}
       <div style={{ 
         display: 'flex', 
@@ -292,6 +313,13 @@ export default function Admin() {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
         <button 
+          className={`btn ${activeTab === 'directions' ? 'btn-primary' : 'btn-ghost'}`}
+          onClick={() => setActiveTab('directions')}
+          style={{ gap: '0.35rem', fontSize: '0.85rem', padding: '0.5rem 1rem' }}
+        >
+          <Compass size={16} /> Yo'nalishlar ({directionsStats.length})
+        </button>
+        <button 
           className={`btn ${activeTab === 'users' ? 'btn-primary' : 'btn-ghost'}`}
           onClick={() => setActiveTab('users')}
           style={{ gap: '0.35rem', fontSize: '0.85rem', padding: '0.5rem 1rem' }}
@@ -306,6 +334,92 @@ export default function Admin() {
           <Activity size={16} /> Faoliyatlar ({activities.length})
         </button>
       </div>
+
+      {activeTab === 'directions' && (
+        <div className="fade-in">
+          <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1rem' }}>
+            <Compass size={20} /> Yo'nalishlar bo'yicha boshqaruv
+          </h3>
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', 
+            gap: '1rem',
+          }}>
+            {directionsStats.map((dir) => {
+              const Icon = dir.id === 'jasorat' ? Shield : dir.id === 'ibrat' ? Globe : dir.id === 'ustoz' ? GraduationCap : dir.id === 'yashil-makon' ? Leaf : BookMarked;
+              const design = getDirectionDesign(dir.id);
+              return (
+                <div
+                  key={dir.id}
+                  className={`glass-panel direction-card dir-${dir.id}`}
+                  onClick={() => navigate(`/admin/directions/${dir.id}`)}
+                  style={{
+                    cursor: 'pointer',
+                    padding: '1.25rem',
+                    borderTop: dir.id === 'ibrat' || dir.id === 'mutolaa' ? `4px solid ${dir.color}` : `4px solid ${dir.color}`,
+                    borderLeft: dir.id === 'jasorat' || dir.id === 'yashil-makon' ? `4px solid ${dir.color}` : 'none',
+                    borderBottom: dir.id === 'ustoz' ? `4px solid ${dir.color}` : 'none',
+                    borderRadius: dir.id === 'ibrat' ? '1.25rem' : dir.id === 'yashil-makon' ? '1.5rem' : dir.id === 'mutolaa' ? '0.75rem' : undefined,
+                    transition: 'all 0.25s ease',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.transform = 'translateY(-4px)';
+                    e.currentTarget.style.boxShadow = design.shadowStyle;
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.transform = '';
+                    e.currentTarget.style.boxShadow = '';
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{
+                      background: design.iconBg,
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: `0 4px 12px ${dir.color}22`,
+                      border: `2px solid ${dir.color}22`,
+                      fontSize: '1.5rem',
+                    }}>
+                      {design.decorativeIcon}
+                    </div>
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: '1rem', color: dir.color, fontFamily: design.fontAccent }}>
+                        {dir.icon} {dir.name}
+                      </h4>
+                      <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                        {dir.title}
+                      </p>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.75rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    {dir.description}
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div className="direction-badge" style={{ fontSize: '0.78rem', background: design.iconBg, color: dir.color, padding: '0.2rem 0.6rem', borderRadius: '0.35rem', border: `1px solid ${dir.color}22` }}>
+                      {dir.activitiesCount} ta faoliyat
+                    </div>
+                    <div className="direction-badge" style={{ fontSize: '0.78rem', background: design.iconBg, color: dir.color, padding: '0.2rem 0.6rem', borderRadius: '0.35rem', border: `1px solid ${dir.color}22` }}>
+                      {dir.usersCount} ta foydalanuvchi
+                    </div>
+                    <div className="direction-badge" style={{ fontSize: '0.78rem', background: design.iconBg, color: dir.color, padding: '0.2rem 0.6rem', borderRadius: '0.35rem', border: `1px solid ${dir.color}22` }}>
+                      {dir.totalCoins} tanga
+                    </div>
+                  </div>
+                  <div style={{ marginTop: '0.75rem', textAlign: 'right' }}>
+                    <span style={{ fontSize: '0.82rem', color: dir.color, display: 'flex', alignItems: 'center', gap: '0.3rem', justifyContent: 'flex-end', fontFamily: design.fontAccent }}>
+                      Boshqarish <ArrowRight size={14} />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {activeTab === 'users' ? (<>
       {/* ===== Desktop Table (visible on larger screens) ===== */}

@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 /* ============================================================
-   YASHIL MAKON — PREMIUM DESIGN SYSTEM v2.0
+   TOSHLOQ BOLLAR — PREMIUM DESIGN SYSTEM v2.0
    ============================================================ */
 
 :root {
@@ -321,9 +321,14 @@ img {
 /* ===== Container ===== */
 .container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 3rem;
+}
+
+/* Kengaytirilgan layout */
+.container-wide {
+  max-width: 2000px;
 }
 
 /* ===== GLASS PANELS ===== */
@@ -765,6 +770,64 @@ form > div {
   .input-field { padding: 0.65rem 0.9rem; font-size: 0.88rem; }
 }
 
+/* ===== Modal / Overlay ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  width: 100%;
+  max-width: 800px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .modal-overlay {
+    padding: 0.5rem;
+    align-items: flex-end;
+  }
+  
+  .modal-content {
+    max-height: 85vh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
 /* ===== Admin table vs mobile cards ===== */
 .desktop-table { display: block; }
 .mobile-cards { display: none; }
@@ -773,3 +836,209 @@ form > div {
   .desktop-table { display: none; }
   .mobile-cards { display: block; }
 }
+
+/* ============================================================
+   YO'NALISHLAR — UNIQUE DIRECTION STYLES
+   ============================================================ */
+
+/* Jasorat — Harbiy-vatanparvarlik uslubi */
+.dir-jasorat .direction-header::after {
+  content: '⚔️';
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-size: 2rem;
+  opacity: 0.15;
+}
+.dir-jasorat .direction-badge {
+  border: 2px solid #dc2626;
+  background: transparent;
+  color: #dc2626;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.dir-jasorat .direction-card {
+  border-left: 4px solid #dc2626;
+  box-shadow: 0 4px 20px rgba(220, 38, 38, 0.12);
+}
+
+/* Ibrat — Global va zamonaviy uslub */
+.dir-ibrat .direction-header::after {
+  content: '🌐';
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-size: 2rem;
+  opacity: 0.15;
+}
+.dir-ibrat .direction-badge {
+  border: 2px dashed #2563eb;
+  background: transparent;
+  color: #2563eb;
+  border-radius: 2rem;
+  font-weight: 600;
+}
+.dir-ibrat .direction-card {
+  border-top: 4px solid #2563eb;
+  border-radius: 1.25rem;
+}
+
+/* Ustoz — Akademik va nafis uslub */
+.dir-ustoz .direction-header::after {
+  content: '🎓';
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-size: 2rem;
+  opacity: 0.15;
+}
+.dir-ustoz .direction-badge {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: white;
+  border: none;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.dir-ustoz .direction-card {
+  border-bottom: 4px solid #7c3aed;
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.1);
+}
+
+/* Yashil makon — Tabiiy va organik uslub */
+.dir-yashil-makon .direction-header::after {
+  content: '🌱';
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-size: 2rem;
+  opacity: 0.15;
+}
+.dir-yashil-makon .direction-badge {
+  border: 2px dotted #16a34a;
+  background: transparent;
+  color: #16a34a;
+  border-radius: 2rem;
+  padding: 0.25rem 1rem;
+  font-weight: 500;
+}
+.dir-yashil-makon .direction-card {
+  border-left: 4px solid #16a34a;
+  border-radius: 1.5rem;
+}
+
+/* Mutolaa — Klassik va iliq uslub */
+.dir-mutolaa .direction-header::after {
+  content: '📖';
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-size: 2rem;
+  opacity: 0.15;
+}
+.dir-mutolaa .direction-badge {
+  border-left: 3px solid #d97706;
+  background: transparent;
+  color: #d97706;
+  padding-left: 0.5rem;
+  font-weight: 600;
+  font-style: italic;
+}
+.dir-mutolaa .direction-card {
+  border-top: 4px solid #d97706;
+  border-radius: 0.75rem;
+}
+
+/* Direction panel unique pattern overlays */
+.direction-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  z-index: 0;
+}
+
+/* Direction tab active styles */
+.btn-dir-jasorat.btn-primary {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+}
+.btn-dir-ibrat.btn-primary {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+}
+.btn-dir-ustoz.btn-primary {
+  background: #7c3aed !important;
+  border-color: #7c3aed !important;
+}
+.btn-dir-yashil-makon.btn-primary {
+  background: #16a34a !important;
+  border-color: #16a34a !important;
+}
+.btn-dir-mutolaa.btn-primary {
+  background: #d97706 !important;
+  border-color: #d97706 !important;
+}
+
+/* ============================================================
+   UNIQUE BACKGROUND PATTERNS FOR EACH DIRECTION
+   ============================================================ */
+
+/* Jasorat — Shield pattern (harbiy) */
+.dir-jasorat .direction-pattern {
+  background-image: 
+    repeating-conic-gradient(#dc2626 0% 25%, transparent 0% 50%) 
+    0 0 / 40px 40px;
+}
+
+/* Ibrat — Global dot pattern (ilm-fan) */
+.dir-ibrat .direction-pattern {
+  background-image: 
+    radial-gradient(circle at 2px 2px, #2563eb 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Ustoz — Striped line pattern (akademik) */
+.dir-ustoz .direction-pattern {
+  background-image: 
+    repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 10px,
+      #7c3aed 10px,
+      #7c3aed 11px
+    );
+}
+
+/* Yashil makon — Leaf grid pattern (ekologik) */
+.dir-yashil-makon .direction-pattern {
+  background-image: 
+    repeating-linear-gradient(0deg, transparent, transparent 20px, #16a34a 20px, #16a34a 21px),
+    repeating-linear-gradient(90deg, transparent, transparent 20px, #16a34a 20px, #16a34a 21px);
+}
+
+/* Mutolaa — Book page lines pattern (kitobxon) */
+.dir-mutolaa .direction-pattern {
+  background-image: 
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 15px,
+      #d97706 15px,
+      #d97706 16px
+    );
+}
+
+/* Direction-specific scrollbar styles */
+.dir-jasorat::-webkit-scrollbar-thumb { background: #dc2626; }
+.dir-ibrat::-webkit-scrollbar-thumb { background: #2563eb; }
+.dir-ustoz::-webkit-scrollbar-thumb { background: #7c3aed; }
+.dir-yashil-makon::-webkit-scrollbar-thumb { background: #16a34a; }
+.dir-mutolaa::-webkit-scrollbar-thumb { background: #d97706; }
+
+/* Direction-specific selection styles */
+.dir-jasorat ::selection { background: rgba(220, 38, 38, 0.2); }
+.dir-ibrat ::selection { background: rgba(37, 99, 235, 0.2); }
+.dir-ustoz ::selection { background: rgba(124, 58, 237, 0.2); }
+.dir-yashil-makon ::selection { background: rgba(22, 163, 74, 0.2); }
+.dir-mutolaa ::selection { background: rgba(217, 119, 6, 0.2); }

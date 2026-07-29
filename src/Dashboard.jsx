@@ -181,7 +181,7 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 1.5rem' }}>
+    <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 3rem' }}>
       {/* Header */}
       <div style={{ 
         display: 'flex', 

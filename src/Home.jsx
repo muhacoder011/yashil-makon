@@ -26,7 +26,7 @@ export default function Home() {
           marginBottom: '1rem',
           lineHeight: 1.2
         }}>
-          Yashil Makon — Tabiatni Asrang!
+          Toshloq bollar — Tabiatni Asrang!
         </h1>
         <p style={{ 
           fontSize: 'clamp(1rem, 2.5vw, 1.25rem)', 
