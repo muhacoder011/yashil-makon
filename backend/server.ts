@@ -16,6 +16,7 @@ const app = express();
 const JWT_SECRET = process.env.JWT_SECRET || 'yashil-makon-secret-key-change-in-production';
 const SALT_ROUNDS = 10;
 const OTP_EXPIRY_MINUTES = 5;
+const SMS_DEV_MODE = process.env.SMS_DEV_MODE === 'true';
 
 app.use(cors());
 app.use(express.json());
@@ -46,22 +47,26 @@ function sanitizeUser(user) {
 // ===== Auth: Register =====
 app.post('/api/auth/register', async (req, res) => {
   const { name, phone, mahalla, password } = req.body;
-  if (!phone || !mahalla || !password) {
+  const normalizedPhone = phone ? phone.replace(/[^0-9]/g, '') : '';
+  if (!normalizedPhone || !mahalla || !password) {
     return res.status(400).json({ error: 'Telefon raqam, mahalla va parol majburiy!' });
   }
   if (password.length < 4) {
     return res.status(400).json({ error: 'Parol kamida 4 belgidan iborat bo\'lishi kerak!' });
   }
   try {
-    // Check if phone already exists
-    const existingPhone = await prisma.user.findUnique({ where: { phone } });
+    // Check if phone already exists (try normalized then original)
+    let existingPhone = await prisma.user.findUnique({ where: { phone: normalizedPhone } });
+    if (!existingPhone && phone !== normalizedPhone) {
+      existingPhone = await prisma.user.findUnique({ where: { phone } });
+    }
     if (existingPhone) {
       return res.status(400).json({ error: 'Bu telefon raqam allaqachon ro\'yxatdan o\'tgan!' });
     }
 
     // Check OTP verification
     const verifiedOtp = await prisma.otp.findFirst({
-      where: { phone, verified: true },
+      where: { phone: normalizedPhone, verified: true },
       orderBy: { createdAt: 'desc' },
     });
     if (!verifiedOtp) {
@@ -71,10 +76,10 @@ app.post('/api/auth/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     // Use name if provided, otherwise use phone as fallback display name
-    const displayName = name || phone;
+    const displayName = name || normalizedPhone;
 
     const user = await prisma.user.create({
-      data: { name: displayName, phone, mahalla, password: hashedPassword, coins: 0 }
+      data: { name: displayName, phone: normalizedPhone, mahalla, password: hashedPassword, coins: 0 }
     });
 
     // Generate JWT
@@ -93,11 +98,16 @@ app.post('/api/auth/register', async (req, res) => {
 // ===== Auth: Login =====
 app.post('/api/auth/login', async (req, res) => {
   const { phone, password } = req.body;
-  if (!phone || !password) {
+  const normalizedPhone = phone ? phone.replace(/[^0-9]/g, '') : '';
+  if (!normalizedPhone || !password) {
     return res.status(400).json({ error: 'Telefon raqam va parol majburiy!' });
   }
   try {
-    const user = await prisma.user.findUnique({ where: { phone } });
+    // Try normalized phone first, then original for backward compatibility
+    let user = await prisma.user.findUnique({ where: { phone: normalizedPhone } });
+    if (!user && phone !== normalizedPhone) {
+      user = await prisma.user.findUnique({ where: { phone } });
+    }
 
     if (!user) {
       return res.status(401).json({ error: 'Telefon raqam yoki parol noto\'g\'ri!' });
@@ -128,8 +138,17 @@ app.post('/api/auth/send-otp', async (req, res) => {
     return res.status(400).json({ error: 'Telefon raqam kiritilmagan!' });
   }
   try {
-    // Check if phone already registered
-    const existingUser = await prisma.user.findUnique({ where: { phone } });
+    // Normalize phone: remove +, spaces, dashes
+    const normalizedPhone = phone.replace(/[^0-9]/g, '');
+    if (normalizedPhone.length < 10) {
+      return res.status(400).json({ error: 'Telefon raqam noto\'g\'ri formatda!' });
+    }
+
+    // Check if phone already registered (try normalized then original)
+    let existingUser = await prisma.user.findUnique({ where: { phone: normalizedPhone } });
+    if (!existingUser && phone !== normalizedPhone) {
+      existingUser = await prisma.user.findUnique({ where: { phone } });
+    }
     if (existingUser) {
       return res.status(400).json({ error: 'Bu telefon raqam allaqachon ro\'yxatdan o\'tgan!' });
     }
@@ -140,13 +159,23 @@ app.post('/api/auth/send-otp', async (req, res) => {
 
     // Save OTP to database
     await prisma.otp.create({
-      data: { phone, code, expiresAt },
+      data: { phone: normalizedPhone, code, expiresAt },
     });
 
     // Send OTP via SMS
-    await sendOtp(phone, code);
+    await sendOtp(normalizedPhone, code);
 
-    res.json({ message: 'Tasdiqlash kodi SMS orqali yuborildi', expiresIn: OTP_EXPIRY_MINUTES * 60 });
+    // In dev mode, return the code so frontend can show it
+    const response: any = {
+      message: 'Tasdiqlash kodi SMS orqali yuborildi',
+      expiresIn: OTP_EXPIRY_MINUTES * 60,
+    };
+    if (SMS_DEV_MODE) {
+      response.code = code;
+      response.devMode = true;
+    }
+
+    res.json(response);
   } catch (err) {
     console.error(err);
     if (err instanceof Error && err.message.startsWith('SMS')) {
@@ -163,10 +192,12 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     return res.status(400).json({ error: 'Telefon raqam va kod kiritilmagan!' });
   }
   try {
+    const normalizedPhone = phone.replace(/[^0-9]/g, '');
+
     // Find the latest unverified OTP for this phone
     const otp = await prisma.otp.findFirst({
       where: {
-        phone,
+        phone: normalizedPhone,
         code,
         verified: false,
         expiresAt: { gt: new Date() },
@@ -178,7 +209,7 @@ app.post('/api/auth/verify-otp', async (req, res) => {
       // Check if a valid but expired OTP exists
       const expiredOtp = await prisma.otp.findFirst({
         where: {
-          phone,
+          phone: normalizedPhone,
           code,
           verified: false,
           expiresAt: { lte: new Date() },

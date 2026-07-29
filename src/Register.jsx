@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, UserPlus, Phone, MessageCircle, CheckCircle, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, UserPlus, Phone, MessageCircle, CheckCircle } from 'lucide-react';
 import { registerUser, sendOtp, verifyOtp } from './api';
 
 export default function Register() {
@@ -19,6 +19,8 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [devCode, setDevCode] = useState(''); // OTP code shown in dev mode
+  const [isDevMode, setIsDevMode] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -38,6 +40,11 @@ export default function Register() {
       const result = await sendOtp(phone);
       setOtpSent(true);
       setStep(2);
+      // In dev mode, show the OTP code on screen
+      if (result.devMode && result.code) {
+        setDevCode(result.code);
+        setIsDevMode(true);
+      }
       // Start countdown timer (expiresIn seconds from backend)
       if (result.expiresIn) {
         setTimer(result.expiresIn);
@@ -180,6 +187,28 @@ export default function Register() {
             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1rem' }}>
               <Phone size={14} style={{ verticalAlign: 'middle' }} /> {phone} raqamiga kod yuborildi
             </p>
+            
+            {isDevMode && devCode && (
+              <div style={{
+                background: '#f0fdf4',
+                border: '1px solid #86efac',
+                borderRadius: '0.75rem',
+                padding: '1rem',
+                marginBottom: '1rem',
+                textAlign: 'center',
+              }}>
+                <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: '#166534', fontWeight: 500 }}>
+                  🧪 TEST REJIMI — SMS yuborilmadi
+                </p>
+                <p style={{ margin: 0, fontSize: '2rem', fontWeight: 700, color: '#16a34a', letterSpacing: '0.5rem' }}>
+                  {devCode}
+                </p>
+                <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.8rem', color: '#166534' }}>
+                  Yuqoridagi kodni kiriting
+                </p>
+              </div>
+            )}
+
             <div>
               <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem', textAlign: 'center' }}>
                 6 xonali kodni kiriting
