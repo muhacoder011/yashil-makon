@@ -1,0 +1,6 @@
+{
+  "name": "Toshloq IM Maktabi",
+  "description": "Toshloq ixtisoslashtirilgan maktabi uchun zamonaviy login interfeysi",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

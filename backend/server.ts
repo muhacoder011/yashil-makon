@@ -165,7 +165,6 @@ app.post('/api/auth/send-otp', async (req, res) => {
     // Send OTP via SMS
     await sendOtp(normalizedPhone, code);
 
-    // In dev mode, return the code so frontend can show it
     const response: any = {
       message: 'Tasdiqlash kodi SMS orqali yuborildi',
       expiresIn: OTP_EXPIRY_MINUTES * 60,

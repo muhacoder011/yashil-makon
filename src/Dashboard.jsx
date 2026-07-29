@@ -322,7 +322,7 @@ export default function Dashboard() {
           {aiResult && (
             <div className="toast" style={{ marginTop: '0.75rem', borderRadius: '0.75rem', background: 'var(--surface)', border: '1px solid var(--border)', fontSize: '0.82rem', overflow: 'hidden' }}>
               {/* Header */}
-              <div style={{ background: aiResult.isEcoFriendly ? 'linear-gradient(135deg, var(--primary-light), rgba(16,185,129,0.15))' : '#fee2e2', padding: '0.7rem', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ background: aiResult.isEcoFriendly ? 'linear-gradient(135deg, var(--primary-light), rgba(99,102,241,0.12))' : '#fee2e2', padding: '0.7rem', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
                 <p style={{ fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem', justifyContent: 'center', color: aiResult.isEcoFriendly ? 'var(--primary-dark)' : '#991b1b', fontSize: '0.88rem' }}>
                   {aiResult.isEcoFriendly ? '🌿 Ekologik faoliyat tasdiqlandi!' : '❌ Ekologik faoliyat aniqlanmadi'}
                 </p>

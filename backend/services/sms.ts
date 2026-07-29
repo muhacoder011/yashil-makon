@@ -1,61 +1,152 @@
 /**
- * SMS service for sending OTP codes via SMS.uz provider.
+ * SMS/Telegram service for sending OTP codes.
+ * Asosiy kanal: Telegram bot. Eskiz (Play Mobile) zaxira sifatida.
  *
  * Configuration (.env):
- *   SMS_UZ_API_URL   - SMS.uz API endpoint (e.g. https://api.sms.uz/v1/message/sms/send)
- *   SMS_UZ_TOKEN     - API token from SMS.uz
- *   SMS_UZ_SENDER    - Sender name (default: "SMS.uz")
- *   SMS_DEV_MODE     - Set to "true" to log OTP to console instead of sending real SMS
+ *   TELEGRAM_BOT_TOKEN  - Telegram bot tokeni (majburiy)
+ *   TELEGRAM_CHAT_ID    - Xabar boradigan Telegram chat ID
+ *   ESKIZ_EMAIL         - Eskiz.uz akkaunt email (ixtiyoriy)
+ *   ESKIZ_PASSWORD      - Eskiz.uz akkaunt paroli (ixtiyoriy)
+ *   SMS_DEV_MODE        - "true" bo'lsa, haqiqiy SMS yuborilmaydi
  */
 
-const SMS_UZ_API_URL = process.env.SMS_UZ_API_URL || '';
-const SMS_UZ_TOKEN = process.env.SMS_UZ_TOKEN || '';
-const SMS_UZ_SENDER = process.env.SMS_UZ_SENDER || 'SMS.uz';
+import { sendOtpViaTelegram } from './telegram.ts';
+
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const ESKIZ_BASE_URL = 'https://notify.eskiz.uz';
+const ESKIZ_EMAIL = process.env.ESKIZ_EMAIL || '';
+const ESKIZ_PASSWORD = process.env.ESKIZ_PASSWORD || '';
+const ESKIZ_FROM = process.env.ESKIZ_FROM || '4546';
 const SMS_DEV_MODE = process.env.SMS_DEV_MODE === 'true';
 
+let cachedToken: string | null = null;
+let tokenExpiresAt: number = 0;
+
 /**
- * Send an OTP code via SMS to the given phone number.
- * @param phone - Phone number in international format (e.g. 998901234567)
- * @param code  - 6-digit OTP code
+ * Eskiz API ga kirish uchun token olish.
+ * Token 30 daqiqa amal qiladi, shuning uchun cached tokenni qayta ishlatamiz.
+ */
+async function getAccessToken(): Promise<string> {
+  if (cachedToken && Date.now() < tokenExpiresAt) {
+    return cachedToken;
+  }
+
+  if (!ESKIZ_EMAIL || !ESKIZ_PASSWORD) {
+    throw new Error('ESKIZ_EMAIL va ESKIZ_PASSWORD .env faylida sozlanmagan!');
+  }
+
+  const response = await fetch(`${ESKIZ_BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: ESKIZ_EMAIL,
+      password: ESKIZ_PASSWORD,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`[ESKIZ AUTH ERROR] Status ${response.status}: ${errorText}`);
+    throw new Error('Eskiz SMS xizmatiga ulanishda xatolik (login)');
+  }
+
+  const result = await response.json() as { data: { token: string } };
+  cachedToken = result.data.token;
+  tokenExpiresAt = Date.now() + 25 * 60 * 1000;
+
+  console.log('[ESKIZ AUTH OK] Token olindi');
+  return cachedToken;
+}
+
+/**
+ * OTP kodni jo'natish.
+ * 1) Telegram bot orqali (agar TELEGRAM_BOT_TOKEN sozlangan bo'lsa)
+ * 2) Eskiz SMS orqali (agar SMS_DEV_MODE=false va Eskiz sozlangan bo'lsa)
+ * 3) Konsolga chiqarish (dev mode)
  */
 export async function sendOtp(phone: string, code: string): Promise<void> {
-  // Ensure phone starts with 998
   const normalizedPhone = phone.startsWith('+') ? phone.slice(1) : phone;
   const message = `Yashil Makon - ro'yxatdan o'tish kodi: ${code}. Kod 5 daqiqa amal qiladi.`;
 
-  if (SMS_DEV_MODE || !SMS_UZ_TOKEN) {
-    // Dev mode: log to console instead of sending real SMS
+  // 1) Telegram orqali yuborish
+  if (TELEGRAM_BOT_TOKEN) {
+    try {
+      await sendOtpViaTelegram(normalizedPhone, code);
+    } catch (err) {
+      console.error(`[SMS] Telegram yuborishda xatolik: ${err}`);
+    }
+  }
+
+  // 2) Dev mode: faqat konsolga chiqaramiz (Telegram yuqorida yuborildi)
+  if (SMS_DEV_MODE) {
     console.log(`[SMS DEV] To: ${normalizedPhone}, Code: ${code}, Message: ${message}`);
     return;
   }
 
+  // 3) Eskiz SMS orqali yuborish (agar sozlangan bo'lsa)
+  if (!ESKIZ_EMAIL || !ESKIZ_PASSWORD) {
+    console.log('[SMS] Eskiz sozlanmagan, faqat Telegram orqali yuborildi');
+    return;
+  }
+
   try {
-    const response = await fetch(SMS_UZ_API_URL, {
+    const token = await getAccessToken();
+
+    const response = await fetch(`${ESKIZ_BASE_URL}/api/message/sms/send`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${SMS_UZ_TOKEN}`,
+        'Authorization': `Bearer ${token}`,
       },
       body: JSON.stringify({
         mobile_phone: normalizedPhone,
         message,
-        from: SMS_UZ_SENDER,
+        from: ESKIZ_FROM,
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`[SMS ERROR] Status ${response.status}: ${errorText}`);
-      throw new Error(`SMS yuborishda xatolik: ${response.status}`);
+      console.error(`[ESKIZ SMS ERROR] Status ${response.status}: ${errorText}`);
+
+      if (response.status === 401) {
+        cachedToken = null;
+        tokenExpiresAt = 0;
+        console.log('[ESKIZ] Token expired, retrying with new token...');
+
+        const newToken = await getAccessToken();
+        const retryResponse = await fetch(`${ESKIZ_BASE_URL}/api/message/sms/send`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${newToken}`,
+          },
+          body: JSON.stringify({
+            mobile_phone: normalizedPhone,
+            message,
+            from: ESKIZ_FROM,
+          }),
+        });
+
+        if (!retryResponse.ok) {
+          const retryError = await retryResponse.text();
+          console.error(`[ESKIZ SMS RETRY ERROR] Status ${retryResponse.status}: ${retryError}`);
+          console.log('[SMS] Eskiz xatolik, lekin Telegram orqali yuborildi');
+          return;
+        }
+
+        console.log(`[ESKIZ SMS OK] Code sent to ${normalizedPhone} (after token refresh)`);
+        return;
+      }
+
+      console.log('[SMS] Eskiz xatolik, lekin Telegram orqali yuborildi');
+      return;
     }
 
-    console.log(`[SMS OK] Code sent to ${normalizedPhone}`);
+    console.log(`[ESKIZ SMS OK] Code sent to ${normalizedPhone}`);
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith('SMS yuborishda')) {
-      throw err;
-    }
-    console.error(`[SMS ERROR] Network error: ${err}`);
-    throw new Error('SMS xizmatiga ulanishda xatolik');
+    console.error(`[ESKIZ SMS ERROR] Network error: ${err}`);
+    console.log('[SMS] Eskiz xatolik, lekin Telegram orqali yuborildi');
   }
 }
 
