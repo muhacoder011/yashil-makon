@@ -65,6 +65,36 @@ export default function Register() {
     }
   };
 
+  // === Resend OTP ===
+  const handleResendOtp = async () => {
+    setLoading(true);
+    setError('');
+    setOtpCode('');
+    try {
+      const result = await sendOtp(phone);
+      if (result.devMode && result.code) {
+        setDevCode(result.code);
+        setIsDevMode(true);
+      }
+      if (result.expiresIn) {
+        setTimer(result.expiresIn);
+        const interval = setInterval(() => {
+          setTimer((prev) => {
+            if (prev <= 1) {
+              clearInterval(interval);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // === Step 2: Verify OTP ===
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
@@ -230,6 +260,11 @@ export default function Register() {
                 Kod amal qilish vaqti: {formatTimer(timer)}
               </p>
             )}
+            {timer === 0 && (
+              <p style={{ textAlign: 'center', color: '#dc2626', fontSize: '0.85rem', marginTop: '0.5rem' }}>
+                Kod muddati tugadi. Yangi kod so'rang.
+              </p>
+            )}
             <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '1rem', gap: '0.5rem' }} disabled={loading || otpVerified}>
               {loading ? "Tekshirilmoqda..." : <><CheckCircle size={18} /> Kodni tasdiqlash</>}
             </button>
@@ -237,7 +272,16 @@ export default function Register() {
               type="button" 
               className="btn btn-secondary" 
               style={{ width: '100%', marginTop: '0.5rem', gap: '0.5rem' }}
-              onClick={() => { setStep(1); setOtpSent(false); setError(''); }}
+              onClick={handleResendOtp}
+              disabled={loading}
+            >
+              <MessageCircle size={16} /> Kodni qayta yuborish
+            </button>
+            <button 
+              type="button" 
+              className="btn btn-secondary" 
+              style={{ width: '100%', marginTop: '0.5rem', gap: '0.5rem' }}
+              onClick={() => { setStep(1); setOtpSent(false); setError(''); setDevCode(''); setIsDevMode(false); }}
               disabled={loading}
             >
               Raqamni o'zgartirish
