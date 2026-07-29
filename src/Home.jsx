@@ -26,7 +26,7 @@ export default function Home() {
           marginBottom: '1rem',
           lineHeight: 1.2
         }}>
-          Toshloq bollar — Tabiatni Asrang!
+          Toshloq bollar — Bizga qo'shiling!
         </h1>
         <p style={{ 
           fontSize: 'clamp(1rem, 2.5vw, 1.25rem)', 
