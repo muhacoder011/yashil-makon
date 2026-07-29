@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
 import { PrismaClient } from './generated/prisma/client';
+import { sendOtp, generateOtpCode } from './services/sms.ts';
 
 const adapter = new PrismaLibSql({
   url: process.env.DATABASE_URL || 'file:./dev.db',
@@ -14,6 +15,7 @@ const app = express();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'yashil-makon-secret-key-change-in-production';
 const SALT_ROUNDS = 10;
+const OTP_EXPIRY_MINUTES = 5;
 
 app.use(cors());
 app.use(express.json());
@@ -55,6 +57,15 @@ app.post('/api/auth/register', async (req, res) => {
     const existingPhone = await prisma.user.findUnique({ where: { phone } });
     if (existingPhone) {
       return res.status(400).json({ error: 'Bu telefon raqam allaqachon ro\'yxatdan o\'tgan!' });
+    }
+
+    // Check OTP verification
+    const verifiedOtp = await prisma.otp.findFirst({
+      where: { phone, verified: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!verifiedOtp) {
+      return res.status(400).json({ error: 'Telefon raqam tasdiqlanmagan. Avval SMS kodni tasdiqlang!' });
     }
 
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
@@ -104,6 +115,89 @@ app.post('/api/auth/login', async (req, res) => {
       token,
       user: sanitizeUser(user)
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// ===== OTP: Send verification code =====
+app.post('/api/auth/send-otp', async (req, res) => {
+  const { phone } = req.body;
+  if (!phone) {
+    return res.status(400).json({ error: 'Telefon raqam kiritilmagan!' });
+  }
+  try {
+    // Check if phone already registered
+    const existingUser = await prisma.user.findUnique({ where: { phone } });
+    if (existingUser) {
+      return res.status(400).json({ error: 'Bu telefon raqam allaqachon ro\'yxatdan o\'tgan!' });
+    }
+
+    // Generate OTP code
+    const code = generateOtpCode();
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    // Save OTP to database
+    await prisma.otp.create({
+      data: { phone, code, expiresAt },
+    });
+
+    // Send OTP via SMS
+    await sendOtp(phone, code);
+
+    res.json({ message: 'Tasdiqlash kodi SMS orqali yuborildi', expiresIn: OTP_EXPIRY_MINUTES * 60 });
+  } catch (err) {
+    console.error(err);
+    if (err instanceof Error && err.message.startsWith('SMS')) {
+      return res.status(500).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// ===== OTP: Verify code =====
+app.post('/api/auth/verify-otp', async (req, res) => {
+  const { phone, code } = req.body;
+  if (!phone || !code) {
+    return res.status(400).json({ error: 'Telefon raqam va kod kiritilmagan!' });
+  }
+  try {
+    // Find the latest unverified OTP for this phone
+    const otp = await prisma.otp.findFirst({
+      where: {
+        phone,
+        code,
+        verified: false,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otp) {
+      // Check if a valid but expired OTP exists
+      const expiredOtp = await prisma.otp.findFirst({
+        where: {
+          phone,
+          code,
+          verified: false,
+          expiresAt: { lte: new Date() },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (expiredOtp) {
+        return res.status(400).json({ error: 'Kod muddati tugagan. Yangi kod so\'rang!' });
+      }
+      return res.status(400).json({ error: 'Noto\'g\'ri kod!' });
+    }
+
+    // Mark OTP as verified
+    await prisma.otp.update({
+      where: { id: otp.id },
+      data: { verified: true },
+    });
+
+    res.json({ message: 'Telefon raqam tasdiqlandi' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server xatosi' });

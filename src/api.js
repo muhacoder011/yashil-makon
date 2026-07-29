@@ -84,6 +84,20 @@ export async function loginUser(phone, password) {
   return data.user;
 }
 
+export async function sendOtp(phone) {
+  return await apiRequest('/auth/send-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function verifyOtp(phone, code) {
+  return await apiRequest('/auth/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone, code }),
+  });
+}
+
 export async function fetchCurrentUser() {
   const data = await apiRequest('/auth/me');
   if (data) {
