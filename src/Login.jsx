@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, Phone, User } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Phone } from 'lucide-react';
 import { loginUser } from './api';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [loginMethod, setLoginMethod] = useState('name'); // 'name' | 'phone'
   const [formData, setFormData] = useState({
-    login: '',
+    phone: '',
     password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -24,15 +23,14 @@ export default function Login() {
     setLoading(true);
     setError('');
 
-    if (!formData.login || !formData.password) {
-      setError("Iltimos, barcha maydonlarni to'ldiring!");
+    if (!formData.phone || !formData.password) {
+      setError("Telefon raqam va parolni kiriting!");
       setLoading(false);
       return;
     }
 
     try {
-      const isPhone = loginMethod === 'phone';
-      await loginUser(formData.login, formData.password, isPhone);
+      await loginUser(formData.phone, formData.password);
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
@@ -61,37 +59,18 @@ export default function Login() {
         )}
         
         <form onSubmit={handleSubmit}>
-          {/* Login method toggle */}
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-            <button
-              type="button"
-              onClick={() => { setLoginMethod('name'); setFormData({ ...formData, login: '' }); }}
-              className={`btn ${loginMethod === 'name' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, fontSize: '0.85rem', padding: '0.6rem' }}
-            >
-              <User size={16} /> Ism bilan
-            </button>
-            <button
-              type="button"
-              onClick={() => { setLoginMethod('phone'); setFormData({ ...formData, login: '' }); }}
-              className={`btn ${loginMethod === 'phone' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, fontSize: '0.85rem', padding: '0.6rem' }}
-            >
-              <Phone size={16} /> Telefon bilan
-            </button>
-          </div>
-
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>
-              {loginMethod === 'name' ? 'Ism Familiya' : 'Telefon raqam'}
+              <Phone size={14} style={{ marginRight: '0.3rem', verticalAlign: 'middle' }} />
+              Telefon raqam
             </label>
             <input 
-              type={loginMethod === 'phone' ? 'tel' : 'text'}
-              name="login" 
+              type="tel"
+              name="phone" 
               className="input-field" 
-              placeholder={loginMethod === 'name' ? 'Masalan: Ali Valiyev' : '+998 XX XXX-XX-XX'}
+              placeholder="+998 XX XXX-XX-XX"
               required 
-              value={formData.login}
+              value={formData.phone}
               onChange={handleChange}
             />
           </div>

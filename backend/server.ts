@@ -44,31 +44,26 @@ function sanitizeUser(user) {
 // ===== Auth: Register =====
 app.post('/api/auth/register', async (req, res) => {
   const { name, phone, mahalla, password } = req.body;
-  if (!name || !mahalla || !password) {
-    return res.status(400).json({ error: 'Ism, mahalla va parol majburiy!' });
+  if (!phone || !mahalla || !password) {
+    return res.status(400).json({ error: 'Telefon raqam, mahalla va parol majburiy!' });
   }
   if (password.length < 4) {
     return res.status(400).json({ error: 'Parol kamida 4 belgidan iborat bo\'lishi kerak!' });
   }
   try {
-    // Check if name already exists
-    const existingName = await prisma.user.findUnique({ where: { name } });
-    if (existingName) {
-      return res.status(400).json({ error: 'Bu ism bilan foydalanuvchi allaqachon mavjud!' });
-    }
-
-    // Check if phone already exists (if provided)
-    if (phone) {
-      const existingPhone = await prisma.user.findUnique({ where: { phone } });
-      if (existingPhone) {
-        return res.status(400).json({ error: 'Bu telefon raqam allaqachon ro\'yxatdan o\'tgan!' });
-      }
+    // Check if phone already exists
+    const existingPhone = await prisma.user.findUnique({ where: { phone } });
+    if (existingPhone) {
+      return res.status(400).json({ error: 'Bu telefon raqam allaqachon ro\'yxatdan o\'tgan!' });
     }
 
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
+    // Use name if provided, otherwise use phone as fallback display name
+    const displayName = name || phone;
+
     const user = await prisma.user.create({
-      data: { name, phone: phone || null, mahalla, password: hashedPassword, coins: 0 }
+      data: { name: displayName, phone, mahalla, password: hashedPassword, coins: 0 }
     });
 
     // Generate JWT
@@ -86,25 +81,20 @@ app.post('/api/auth/register', async (req, res) => {
 
 // ===== Auth: Login =====
 app.post('/api/auth/login', async (req, res) => {
-  const { name, phone, password } = req.body;
-  if ((!name && !phone) || !password) {
-    return res.status(400).json({ error: 'Ism (yoki telefon) va parol majburiy!' });
+  const { phone, password } = req.body;
+  if (!phone || !password) {
+    return res.status(400).json({ error: 'Telefon raqam va parol majburiy!' });
   }
   try {
-    let user;
-    if (phone) {
-      user = await prisma.user.findUnique({ where: { phone } });
-    } else {
-      user = await prisma.user.findUnique({ where: { name } });
-    }
+    const user = await prisma.user.findUnique({ where: { phone } });
 
     if (!user) {
-      return res.status(401).json({ error: 'Ism/telefon yoki parol noto\'g\'ri!' });
+      return res.status(401).json({ error: 'Telefon raqam yoki parol noto\'g\'ri!' });
     }
 
     const passwordMatch = await bcrypt.compare(password, user.password);
     if (!passwordMatch) {
-      return res.status(401).json({ error: 'Ism/telefon yoki parol noto\'g\'ri!' });
+      return res.status(401).json({ error: 'Telefon raqam yoki parol noto\'g\'ri!' });
     }
 
     // Generate JWT

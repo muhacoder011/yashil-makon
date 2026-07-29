@@ -64,21 +64,20 @@ async function apiRequest(path, options = {}) {
 }
 
 // ===== Auth =====
-export async function registerUser(name, mahalla, password, phone = '') {
+export async function registerUser(phone, mahalla, password, name = '') {
   const data = await apiRequest('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ name, mahalla, password, phone: phone || undefined }),
+    body: JSON.stringify({ phone, mahalla, password, name: name || undefined }),
   });
   setToken(data.token);
   setStoredUser(data.user);
   return data.user;
 }
 
-export async function loginUser(login, password, isPhone = false) {
-  const body = isPhone ? { phone: login, password } : { name: login, password };
+export async function loginUser(phone, password) {
   const data = await apiRequest('/auth/login', {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({ phone, password }),
   });
   setToken(data.token);
   setStoredUser(data.user);

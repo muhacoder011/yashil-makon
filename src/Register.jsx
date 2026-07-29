@@ -6,8 +6,8 @@ import { registerUser } from './api';
 export default function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    name: '',
     phone: '',
+    name: '',
     mahalla: '',
     password: '',
   });
@@ -25,8 +25,8 @@ export default function Register() {
     setLoading(true);
     setError('');
 
-    if (!formData.name || !formData.mahalla || !formData.password) {
-      setError("Barcha maydonlarni to'ldiring!");
+    if (!formData.phone || !formData.mahalla || !formData.password) {
+      setError("Telefon raqam, mahalla va parol majburiy!");
       setLoading(false);
       return;
     }
@@ -38,7 +38,7 @@ export default function Register() {
     }
 
     try {
-      await registerUser(formData.name, formData.mahalla, formData.password, formData.phone);
+      await registerUser(formData.phone, formData.mahalla, formData.password, formData.name);
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
@@ -68,29 +68,29 @@ export default function Register() {
         
         <form onSubmit={handleSubmit}>
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>Ism Familiya</label>
-            <input 
-              type="text" 
-              name="name" 
-              className="input-field" 
-              placeholder="Masalan: Ali Valiyev" 
-              required 
-              value={formData.name}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>
               <Phone size={14} style={{ marginRight: '0.3rem', verticalAlign: 'middle' }} />
-              Telefon raqam (ixtiyoriy)
+              Telefon raqam
             </label>
             <input 
               type="tel" 
               name="phone" 
               className="input-field" 
               placeholder="+998 XX XXX-XX-XX" 
+              required
               value={formData.phone}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', fontSize: '0.9rem' }}>Ism Familiya (ixtiyoriy)</label>
+            <input 
+              type="text" 
+              name="name" 
+              className="input-field" 
+              placeholder="Masalan: Ali Valiyev" 
+              value={formData.name}
               onChange={handleChange}
             />
           </div>
