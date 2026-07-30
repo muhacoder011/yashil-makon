@@ -120,7 +120,7 @@ export default function Layout() {
             WebkitTextFillColor: isAuthPage ? 'white' : undefined,
           }}>
             <TreePine size={28} />
-            Toshloq bollar
+            Toshloq yoshlari
           </Link>
 
           {!isAuthPage && (
@@ -174,7 +174,7 @@ export default function Layout() {
       {!isAuthPage && (
         <footer className="site-footer">
           <div className="container">
-            <p>&copy; {new Date().getFullYear()} Toshloq bollar — Bizga qo'shiling! Barcha huquqlar himoyalangan.</p>
+            <p>&copy; {new Date().getFullYear()} Toshloq yoshlari — Bizga qo'shiling! Barcha huquqlar himoyalangan.</p>
           </div>
         </footer>
       )}

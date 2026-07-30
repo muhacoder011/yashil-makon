@@ -469,7 +469,7 @@ export default function Register() {
               color: '#1e293b',
               margin: 0,
             }}>
-              Toshloq bollar
+              Toshloq yoshlari
             </h1>
             <p style={{
               fontSize: '8px',

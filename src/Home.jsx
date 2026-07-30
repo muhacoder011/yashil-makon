@@ -97,7 +97,7 @@ export default function Home() {
             marginBottom: '1rem',
             lineHeight: 1.2
           }}>
-            Toshloq bollar — Bizga qo'shiling!
+            Toshloq yoshlari — Bizga qo'shiling!
           </h1>
           <p style={{ 
             fontSize: 'clamp(0.9rem, 2vw, 1.1rem)', 
