@@ -4,7 +4,7 @@ import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
-import { PrismaClient } from './generated/prisma/client';
+import { PrismaClient } from './generated/prisma/client.js';
 /** Generate a random 6-digit OTP code */
 function generateOtpCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -324,7 +324,7 @@ app.get('/api/activities/:userId', async (req, res) => {
   const { userId } = req.params;
   const { direction, limit } = req.query;
   try {
-    const where = { userId };
+    const where: Record<string, unknown> = { userId };
     if (direction) where.direction = direction;
     const activities = await prisma.activity.findMany({
       where,
