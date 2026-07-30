@@ -213,7 +213,7 @@ export default function Register() {
                       borderColor: dir.color,
                       width: '100%',
                       justifyContent: 'flex-start',
-                      padding: '0.75rem 1rem',
+                      padding: '0.7rem 1rem',
                     }}
                     onMouseEnter={e => {
                       e.currentTarget.style.background = dir.bgGradient;
@@ -228,6 +228,7 @@ export default function Register() {
                       e.currentTarget.style.transform = '';
                     }}
                   >
+                    <Icon size={18} color={dir.color} />
                     <span style={{ fontWeight: 600 }}>{dir.name}</span>
                   </Link>
                 );

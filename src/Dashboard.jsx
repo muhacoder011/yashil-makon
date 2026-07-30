@@ -53,6 +53,7 @@ export default function Dashboard() {
       const parsed = getStoredUser();
       if (parsed) {
         setUser(parsed);
+        setActiveDirection(parsed.direction || null);
         loadUserStats(parsed.id);
       }
     }
@@ -120,12 +121,13 @@ export default function Dashboard() {
       // Log activities for ALL matched directions
       if (result.isEcoFriendly) {
         // Log primary activity
-        await logActivity(user.id, 'yashil-makon', 'video_upload', result.actionLabel, coinsAwarded);
+        const primaryDir = user.direction || 'yashil-makon';
+        await logActivity(user.id, primaryDir, 'video_upload', result.actionLabel, coinsAwarded);
         
         // Log direction bonuses for other matched directions
         if (result.directionResults && result.directionResults.length > 0) {
           for (const dr of result.directionResults) {
-            if (dr.direction !== 'yashil-makon' && dr.bonusCoins > 0) {
+            if (dr.direction !== primaryDir && dr.bonusCoins > 0) {
               await logActivity(user.id, dr.direction, 'ai_detected', result.actionLabel, dr.bonusCoins);
             }
           }
@@ -137,7 +139,7 @@ export default function Dashboard() {
       setRecentCoins(coinsAwarded);
       
       if (result.isEcoFriendly) {
-        const dirBonusStr = result.directionResults?.filter(d => d.direction !== 'yashil-makon').map(d => {
+        const dirBonusStr = result.directionResults?.filter(d => d.direction !== primaryDir).map(d => {
           const labels = { jasorat: '🔱 Jasorat', ibrat: '🌍 Ibrat', ustoz: '🎓 Ustoz', mutolaa: '📚 Mutolaa' };
           return `${labels[d.direction] || d.direction}+${d.bonusCoins}`;
         }).join(' ');
@@ -255,6 +257,29 @@ export default function Dashboard() {
               <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                 🏘️ {user.mahalla || 'Mahalla kiritilmagan'} · {totalActivities} ta faoliyat
               </p>
+              {user.direction && (() => {
+                const dir = ALL_DIRECTIONS.find(d => d.id === user.direction);
+                if (!dir) return null;
+                const Icon = DIRECTION_ICONS[dir.id] || Leaf;
+                return (
+                  <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '999px',
+                      background: `${dir.color}15`,
+                      border: `1px solid ${dir.color}33`,
+                      color: dir.color,
+                      fontWeight: 600,
+                    }}>
+                      <Icon size={13} />
+                      {dir.name}
+                    </span>
+                  </p>
+                );
+              })()}
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <div className="glass-panel" style={{ 
@@ -282,9 +307,6 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-
-          {/* Active Direction Detail - rendered inline below */}
-          {activeDirection && (() => {
 
           {analyzing && (
             <div style={{ marginBottom: '1rem' }}>
@@ -504,7 +526,6 @@ export default function Dashboard() {
           <Target size={15} /> Bosh sahifa
         </Link>
       </div>
-          })()}
         </div>{/* .layout-content */}
       </div>{/* .layout-two-col */}
     </div>

@@ -419,7 +419,7 @@ img {
   padding: 0.75rem 1.75rem;
   border-radius: var(--radius-md);
   font-weight: 600;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-sans);
   cursor: pointer;
   transition: all var(--transition-base);
   border: none;
@@ -509,7 +509,7 @@ img {
   border: 1.5px solid var(--border);
   background: var(--surface);
   color: var(--text-primary);
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.95rem;
   transition: all var(--transition-base);
   margin-bottom: 1rem;

@@ -52,13 +52,13 @@ export default function Home() {
                     borderColor: dir.color,
                     width: '100%',
                     justifyContent: 'flex-start',
-                    padding: '0.85rem 1.25rem',
+                    padding: '0.7rem 1rem',
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.background = `linear-gradient(135deg, ${dir.bg}, ${dir.color}15)`;
                     e.currentTarget.style.borderColor = dir.color;
                     e.currentTarget.style.color = dir.color;
-                    e.currentTarget.style.transform = 'translateX(6px)';
+                    e.currentTarget.style.transform = 'translateX(4px)';
                   }}
                   onMouseLeave={e => {
                     e.currentTarget.style.background = '';
@@ -67,6 +67,7 @@ export default function Home() {
                     e.currentTarget.style.transform = '';
                   }}
                 >
+                  <dir.icon size={18} color={dir.color} />
                   <span style={{ fontWeight: 600 }}>{dir.name}</span>
                 </Link>
               ))}

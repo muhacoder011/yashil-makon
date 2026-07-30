@@ -48,7 +48,7 @@ function sanitizeUser(user) {
 
 // ===== Auth: Register =====
 app.post('/api/auth/register', async (req, res) => {
-  const { name, phone, mahalla, password } = req.body;
+  const { name, phone, mahalla, password, direction } = req.body;
   const normalizedPhone = phone ? phone.replace(/[^0-9]/g, '') : '';
   if (!normalizedPhone || !mahalla || !password) {
     return res.status(400).json({ error: 'Telefon raqam, mahalla va parol majburiy!' });
@@ -81,7 +81,7 @@ app.post('/api/auth/register', async (req, res) => {
     const displayName = name || normalizedPhone;
 
     const user = await prisma.user.create({
-      data: { name: displayName, phone: normalizedPhone, mahalla, password: hashedPassword, coins: 0 }
+      data: { name: displayName, phone: normalizedPhone, mahalla, password: hashedPassword, coins: 0, direction: direction || null }
     });
 
     // Generate JWT
