@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { TreePine, LogOut, User, Menu, X, Leaf, Sparkles } from 'lucide-react';
+import { TreePine, LogOut, User, Menu, X, Leaf, Sun, Moon } from 'lucide-react';
 import { getToken, getStoredUser, clearToken, fetchCurrentUser, isAuthenticated } from './api';
 
 export default function Layout() {
@@ -8,6 +8,24 @@ export default function Layout() {
   const location = useLocation();
   const [user, setUser] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('yashil_makon_dark_mode');
+    if (saved !== null) return saved === 'true';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  // Apply dark mode class to root element
+  useEffect(() => {
+    const root = document.documentElement;
+    if (darkMode) {
+      root.classList.add('dark-mode');
+      root.classList.remove('light-mode');
+    } else {
+      root.classList.remove('dark-mode');
+      root.classList.add('light-mode');
+    }
+    localStorage.setItem('yashil_makon_dark_mode', darkMode);
+  }, [darkMode]);
 
   useEffect(() => {
     // Try to fetch current user from backend using token
@@ -116,9 +134,7 @@ export default function Layout() {
               </button>
 
               <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
-                <Link to="/yonalishlar" className="nav-link" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Sparkles size={16} /> Yo'nalishlar
-                </Link>
+                <Link to="/yonalishlar" className="nav-link">Yo'nalishlar</Link>
                 {user ? (
                   <>
                     <Link to="/dashboard" className="nav-link" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -162,6 +178,35 @@ export default function Layout() {
           </div>
         </footer>
       )}
+
+      {/* Dark mode toggle — bottom-left corner */}
+      <button
+        onClick={() => setDarkMode(!darkMode)}
+        className="btn btn-ghost"
+        style={{
+          position: 'fixed',
+          bottom: '1.5rem',
+          left: '0.5rem',
+          zIndex: 9999,
+          padding: '0.6rem',
+          borderRadius: '50%',
+          width: '40px',
+          height: '40px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: darkMode ? 'var(--surface)' : 'white',
+          border: '2px solid var(--border)',
+          boxShadow: '0 2px 12px rgba(0,0,0,0.12)',
+          cursor: 'pointer',
+          transition: 'all 0.3s ease',
+          color: 'var(--text-primary)',
+        }}
+        aria-label={darkMode ? "Yorug' rejimga o'tish" : "Qorong'i rejimga o'tish"}
+        title={darkMode ? "Yorug' rejimga o'tish" : "Qorong'i rejimga o'tish"}
+      >
+        {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
     </div>
   );
 }

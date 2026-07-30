@@ -12,8 +12,15 @@ import {
   Loader2,
   TreePine,
   User,
+  Shield,
+  Globe,
+  GraduationCap,
+  Leaf,
+  BookMarked,
+  Sparkles,
 } from 'lucide-react';
 import { loginUser } from './api';
+import { ALL_DIRECTIONS } from './ai/index';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -65,33 +72,116 @@ export default function Login() {
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', padding: '0 1rem' }}>
-      <div style={{ width: '100%', maxWidth: '420px' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          style={{
-            width: '100%',
-            background: 'white',
-            borderRadius: '1.5rem',
-            padding: '1.5rem 1.5rem 2rem',
-            boxShadow: '0 20px 60px -12px rgba(0,0,0,0.15), 0 4px 18px -4px rgba(0,0,0,0.05)',
-            border: '1px solid rgba(226,232,240,0.8)',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-          id="login-card-container"
-        >
-          {/* Decorative top colored line */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '6px',
-            background: 'linear-gradient(90deg, #6366f1, #7C3AED)',
-          }} />
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', minHeight: '80vh', padding: '2rem 1rem' }}>
+      <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', width: '100%', maxWidth: '780px', flexWrap: 'wrap', justifyContent: 'center' }}>
+
+        {/* Chap — Yo'nalishlar / Bo'limlar tezkor tugmalar */}
+        <div style={{ flex: '0 0 280px', minWidth: '250px' }}>
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
+            style={{
+              background: 'rgba(255,255,255,0.08)',
+              backdropFilter: 'blur(12px)',
+              borderRadius: '1.25rem',
+              padding: '1.75rem',
+              border: '1px solid rgba(255,255,255,0.15)',
+              textAlign: 'center',
+            }}
+          >
+            <p style={{
+              color: 'rgba(255,255,255,0.7)',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              marginBottom: '1.25rem',
+            }}>
+              Yo'nalishlar / Bo'limlar
+            </p>
+            <div className="direction-quick-access direction-quick-access-vertical" style={{ justifyContent: 'center' }}>
+              {ALL_DIRECTIONS.map(dir => {
+                const Icon = dir.id === 'jasorat' ? Shield : dir.id === 'ibrat' ? Globe : dir.id === 'ustoz' ? GraduationCap : dir.id === 'yashil-makon' ? Leaf : BookMarked;
+                return (
+                  <Link
+                    key={dir.id}
+                    to="/yonalishlar"
+                    className="direction-quick-btn"
+                    style={{
+                      borderColor: dir.color,
+                      width: '100%',
+                      justifyContent: 'flex-start',
+                      padding: '0.75rem 1rem',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = dir.bgGradient;
+                      e.currentTarget.style.borderColor = dir.color;
+                      e.currentTarget.style.color = dir.color;
+                      e.currentTarget.style.transform = 'translateX(4px)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = '';
+                      e.currentTarget.style.borderColor = dir.color;
+                      e.currentTarget.style.color = '';
+                      e.currentTarget.style.transform = '';
+                    }}
+                  >
+                    <span style={{ fontWeight: 600 }}>{dir.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <Link
+              to="/yonalishlar"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: 'rgba(255,255,255,0.6)',
+                fontSize: '0.8rem',
+                marginTop: '0.75rem',
+                textDecoration: 'none',
+                fontWeight: 500,
+                transition: 'color 0.2s',
+                borderBottom: '1px dashed rgba(255,255,255,0.2)',
+                paddingBottom: '0.15rem',
+              }}
+              onMouseEnter={e => e.currentTarget.style.color = 'white'}
+              onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}
+            >
+              Barcha yo'nalishlarni ko'rish <ArrowRight size={14} />
+            </Link>
+          </motion.div>
+        </div>
+
+        {/* O'ng — Tizimga kirish formasi */}
+        <div style={{ flex: 1, maxWidth: '420px', minWidth: '320px' }}>
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            style={{
+              width: '100%',
+              background: 'white',
+              borderRadius: '1.5rem',
+              padding: '1.5rem 1.5rem 2rem',
+              boxShadow: '0 20px 60px -12px rgba(0,0,0,0.15), 0 4px 18px -4px rgba(0,0,0,0.05)',
+              border: '1px solid rgba(226,232,240,0.8)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+            id="login-card-container"
+          >
+            {/* Decorative top colored line */}
+            <div style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: '6px',
+              background: 'linear-gradient(90deg, #6366f1, #7C3AED)',
+            }} />
 
           {/* Card Header */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', margin: '0.25rem 0 1rem' }} id="card-header">
@@ -382,7 +472,8 @@ export default function Login() {
             )}
           </AnimatePresence>
         </motion.div>
-      </div>
+        </div>{/* .form-right */}
+      </div>{/* .flex-row */}
     </div>
   );
 }

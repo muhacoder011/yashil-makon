@@ -15,8 +15,11 @@ model User {
   mahalla   String
   password  String
   coins     Int        @default(0)
+  role      String     @default("user") // user, super_admin, direction_admin
+  direction String?   // agar direction_admin bo'lsa: jasorat, ibrat, ustoz, yashil-makon, mutolaa
   createdAt DateTime   @default(now())
   activities Activity[]
+  videoLessons VideoLesson[]
 }
 
 model Activity {
@@ -37,4 +40,15 @@ model Otp {
   expiresAt DateTime
   verified  Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+model VideoLesson {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  videoUrl    String
+  direction   String   @default("ustoz") // faqat ustoz uchun
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
 }

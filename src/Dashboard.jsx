@@ -183,100 +183,108 @@ export default function Dashboard() {
 
   return (
     <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 3rem' }}>
-      {/* Header */}
-      <div style={{ 
-        display: 'flex', 
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        gap: '1rem',
-        marginBottom: '1.5rem' 
-      }} className="fade-in">
-        <div>
-          <h2 style={{ margin: 0 }}>Xush kelibsiz, {user.name}! 👋</h2>
-          <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-            🏘️ {user.mahalla || 'Mahalla kiritilmagan'} · {totalActivities} ta faoliyat
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="glass-panel" style={{ 
-            padding: '0.4rem 0.8rem', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '0.4rem',
-            fontSize: '0.8rem'
-          }}>
-            <Brain size={14} style={{ color: aiStatus === 'ready' ? 'var(--primary)' : aiStatus === 'loading' ? '#f59e0b' : '#ef4444' }} />
-            <span style={{ color: 'var(--text-secondary)' }}>
-              AI: {aiStatus === 'ready' ? '✅ Tayyor' : aiStatus === 'loading' ? '⏳ Yuklanmoqda...' : '❌ Mavjud emas'}
-            </span>
+      <div className="layout-two-col">
+        {/* Chap — Yo'nalishlar tezkor sidebar */}
+        <div className="layout-sidebar">
+          <div className="sidebar-direction-card fade-in">
+            <p style={{
+              color: 'var(--text-muted)',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              marginBottom: '1rem',
+            }}>
+              Yo'nalishlar / Bo'limlar
+            </p>
+            <div className="direction-quick-access direction-quick-access-vertical" style={{ justifyContent: 'center' }}>
+              {ALL_DIRECTIONS.map(dir => {
+                const Icon = DIRECTION_ICONS[dir.id] || Leaf;
+                const isActive = activeDirection === dir.id;
+                return (
+                  <button
+                    key={dir.id}
+                    className="direction-quick-btn"
+                    style={{
+                      borderColor: dir.color,
+                      width: '100%',
+                      justifyContent: 'flex-start',
+                      padding: '0.7rem 1rem',
+                      background: isActive ? dir.bgGradient : undefined,
+                      color: isActive ? dir.color : undefined,
+                    }}
+                    onClick={() => setActiveDirection(isActive ? null : dir.id)}
+                    onMouseEnter={e => {
+                      if (!isActive) {
+                        e.currentTarget.style.background = dir.bgGradient;
+                        e.currentTarget.style.color = dir.color;
+                        e.currentTarget.style.transform = 'translateX(4px)';
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      if (!isActive) {
+                        e.currentTarget.style.background = '';
+                        e.currentTarget.style.color = '';
+                        e.currentTarget.style.transform = '';
+                      }
+                    }}
+                  >
+                    <Icon size={18} color={dir.color} />
+                    <span style={{ fontWeight: 600 }}>{dir.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="glass-panel" style={{ 
-            padding: '0.6rem 1rem', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '0.5rem', 
-            background: 'linear-gradient(135deg, #fef3c7, #fde68a)',
-            flexShrink: 0
-          }}>
-            <Coins color="#d97706" />
-            <strong style={{ fontSize: '1.1rem', color: '#92400e' }}>{user.coins} Tanga</strong>
-          </div>
         </div>
-      </div>
 
-      {/* Direction Stats Row */}
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
-        gap: '0.75rem',
-        marginBottom: '1.5rem'
-      }} className="fade-in fade-in-delay-1">
-        {ALL_DIRECTIONS.map(dir => {
-          const Icon = DIRECTION_ICONS[dir.id] || Leaf;
-          const stat = directionStats.find(s => s.direction === dir.id);
-          const isActive = activeDirection === dir.id;
-          return (
-            <div 
-              key={dir.id}
-              className="glass-panel"
-              style={{
-                padding: '0.75rem',
-                cursor: 'pointer',
-                borderTop: `3px solid ${dir.color}`,
-                background: isActive ? dir.bgGradient : undefined,
-                transition: 'all 0.3s ease',
-              }}
-              onClick={() => setActiveDirection(isActive ? null : dir.id)}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
-              onMouseLeave={e => { e.currentTarget.style.transform = ''; }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                <div style={{ background: dir.bgGradient, width: '30px', height: '30px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={14} color={dir.color} />
-                </div>
-                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: dir.color }}>{dir.name}</span>
+        {/* O'ng — Asosiy kontent */}
+        <div className="layout-content">
+          {/* Header */}
+          <div style={{ 
+            display: 'flex', 
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            gap: '1rem',
+            marginBottom: '1rem'
+          }} className="fade-in">
+            <div>
+              <h2 style={{ margin: 0 }}>Xush kelibsiz, {user.name}! 👋</h2>
+              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                🏘️ {user.mahalla || 'Mahalla kiritilmagan'} · {totalActivities} ta faoliyat
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="glass-panel" style={{ 
+                padding: '0.4rem 0.8rem', 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '0.4rem',
+                fontSize: '0.8rem'
+              }}>
+                <Brain size={14} style={{ color: aiStatus === 'ready' ? 'var(--primary)' : aiStatus === 'loading' ? '#f59e0b' : '#ef4444' }} />
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  AI: {aiStatus === 'ready' ? '✅ Tayyor' : aiStatus === 'loading' ? '⏳ Yuklanmoqda...' : '❌ Mavjud emas'}
+                </span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>🪙 {stat?.coins || 0}</span>
-                <span style={{ color: 'var(--text-secondary)' }}>📋 {stat?.activities || 0}</span>
+              <div className="glass-panel" style={{ 
+                padding: '0.6rem 1rem', 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '0.5rem', 
+                background: 'linear-gradient(135deg, #fef3c7, #fde68a)',
+                flexShrink: 0
+              }}>
+                <Coins color="#d97706" />
+                <strong style={{ fontSize: '1.1rem', color: '#92400e' }}>{user.coins} Tanga</strong>
               </div>
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* Main Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'clamp(1rem, 3vw, 1.5rem)' }}>
-        {/* Left: Video Upload */}
-        <div className="glass-panel fade-in fade-in-delay-1">
-          <h3 style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1rem' }}>
-            {analyzing ? <Brain size={20} className="pulse" /> : <Upload size={20} />} AI Video Tahlil
-          </h3>
-          <p style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
-            Daraxt ekish, gul parvarishi, sport, kitob o'qish yoki boshqa faol aks etgan videoni yuklang. <strong>🚀 Super AI (300 kadr/ko'p pass/10x)</strong> tahlil qilib, 5 ta yo'nalish bo'yicha tanga beradi!
-          </p>
+          {/* Active Direction Detail - rendered inline below */}
+          {activeDirection && (() => {
 
           {analyzing && (
             <div style={{ marginBottom: '1rem' }}>
@@ -409,7 +417,6 @@ export default function Dashboard() {
               </div>
             </div>
           )}
-        </div>
 
         {/* Right: AI Suggestions */}
         <div className="glass-panel fade-in fade-in-delay-2">
@@ -428,7 +435,7 @@ export default function Dashboard() {
               return (
                 <div key={dir.id} style={{ background: dir.bgGradient, borderRadius: '0.5rem', padding: '0.6rem 0.75rem', borderLeft: `3px solid ${dir.color}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.15rem' }}>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: dir.color }}><dir.icon size={13} style={{verticalAlign: 'middle'}} /> {dir.name}</span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: dir.color }}>{dir.icon} {dir.name}</span>
                   </div>
                   {quote && <p style={{ margin: 0, fontSize: '0.78rem', fontStyle: 'italic', color: 'var(--text-secondary)' }}>"{quote}"</p>}
                 </div>
@@ -440,7 +447,6 @@ export default function Dashboard() {
             <Sparkles size={15} /> Barcha yo'nalishlardagi AI yordamchilar <ArrowRight size={15} />
           </Link>
         </div>
-      </div>
 
       {/* Active Direction Detail */}
       {activeDirection && (() => {
@@ -457,7 +463,7 @@ export default function Dashboard() {
                     <Icon size={22} color={dir.color} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, color: dir.color, fontSize: '1.1rem' }}><dir.icon size={20} style={{verticalAlign: 'middle'}} /> {dir.name}</h3>
+                    <h3 style={{ margin: 0, color: dir.color, fontSize: '1.1rem' }}>{dir.icon} {dir.name}</h3>
                     <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.78rem', color: dir.color, opacity: 0.7 }}>{dir.title}</p>
                   </div>
                 </div>
@@ -498,6 +504,9 @@ export default function Dashboard() {
           <Target size={15} /> Bosh sahifa
         </Link>
       </div>
+          })()}
+        </div>{/* .layout-content */}
+      </div>{/* .layout-two-col */}
     </div>
   );
 }

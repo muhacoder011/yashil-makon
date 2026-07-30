@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lightbulb, BookTemplate, Quote, Users, Activity, Target, List, Star, CheckCircle, Shield, Globe, GraduationCap, Leaf, BookMarked, Sparkles, TrendingUp, Clock, Crown } from 'lucide-react';
+import { ArrowLeft, Lightbulb, BookTemplate, Quote, Users, Activity, Target, List, Star, CheckCircle, Shield, Globe, GraduationCap, Leaf, BookMarked, Sparkles, TrendingUp, Clock, Crown, Video, Plus, Trash2 } from 'lucide-react';
 import { ALL_DIRECTIONS, DIRECTION_MODULES, DIRECTION_GUIDES, getDirectionById, getDirectionDesign } from './ai/index';
-import { fetchAdminActivities, fetchUsers } from './api';
+import { fetchAdminActivities, fetchUsers, createVideoLesson, fetchVideoLessons, deleteVideoLesson } from './api';
 
 const DIRECTION_ICONS = {
   jasorat: Shield,
@@ -120,12 +120,62 @@ export default function DirectionAdmin() {
     setTimeout(() => setSuccess(''), 2000);
   };
 
+  // ===== Video Lessons =====
+  const [videos, setVideos] = useState([]);
+  const [newVideoTitle, setNewVideoTitle] = useState('');
+  const [newVideoDesc, setNewVideoDesc] = useState('');
+  const [newVideoUrl, setNewVideoUrl] = useState('');
+  const [videoLoading, setVideoLoading] = useState(false);
+
+  useEffect(() => {
+    if (id !== 'ustoz') return;
+    const loadVideos = async () => {
+      try {
+        const data = await fetchVideoLessons('ustoz');
+        setVideos(data || []);
+      } catch {}
+    };
+    loadVideos();
+  }, [id]);
+
+  const handleAddVideo = async (e) => {
+    e.preventDefault();
+    if (!newVideoTitle.trim() || !newVideoUrl.trim()) return;
+    setVideoLoading(true);
+    try {
+      const video = await createVideoLesson(newVideoTitle.trim(), newVideoDesc.trim(), newVideoUrl.trim());
+      setVideos(prev => [video, ...prev]);
+      setNewVideoTitle('');
+      setNewVideoDesc('');
+      setNewVideoUrl('');
+      setSuccess("Video dars qo'shildi!");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setVideoLoading(false);
+      setTimeout(() => setSuccess(''), 2000);
+    }
+  };
+
+  const handleDeleteVideo = async (videoId) => {
+    if (!confirm("Bu video darsni o'chirishni xohlaysizmi?")) return;
+    try {
+      await deleteVideoLesson(videoId);
+      setVideos(prev => prev.filter(v => v.id !== videoId));
+      setSuccess("Video dars o'chirildi!");
+    } catch (err) {
+      setError(err.message);
+    }
+    setTimeout(() => setSuccess(''), 2000);
+  };
+
   const tabs = [
     { id: 'overview', label: 'Umumiy', icon: Activity },
     { id: 'activities', label: 'Faoliyatlar', icon: Lightbulb },
     { id: 'quotes', label: 'Iqtiboslar', icon: Quote },
     { id: 'guide', label: "Qo'llanma", icon: BookTemplate },
     { id: 'users', label: 'Foydalanuvchilar', icon: Users },
+    ...(id === 'ustoz' ? [{ id: 'videos', label: 'Video Darslar', icon: Video }] : []),
   ];
 
   // Get activity ideas from AI module
@@ -190,21 +240,6 @@ export default function DirectionAdmin() {
           opacity: 0.06,
         }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div style={{
-            fontSize: '3.5rem',
-            background: design.iconBg,
-            width: '80px',
-            height: '80px',
-            borderRadius: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            boxShadow: `0 4px 16px ${direction.color}33`,
-            border: `2px solid ${direction.color}33`,
-          }}>
-            {design.decorativeIcon}
-          </div>
           <div>
             <h2 style={{ margin: 0, color: direction.color, fontSize: 'clamp(1.5rem, 3vw, 2rem)', fontFamily: design.fontAccent }}>
               {direction.name} — Admin
@@ -613,6 +648,132 @@ export default function DirectionAdmin() {
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ============ VIDEOS TAB ============ */}
+      {activeTab === 'videos' && (
+        <div className="fade-in">
+          {/* Add Video Form */}
+          <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
+            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', color: direction.color }}>
+              <Plus size={18} /> Yangi video dars qo'shish
+            </h4>
+            {error && (
+              <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginBottom: '0.75rem', padding: '0.5rem', background: 'var(--danger-bg)', borderRadius: '0.5rem' }}>
+                {error}
+              </div>
+            )}
+            <form onSubmit={handleAddVideo} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Video dars sarlavhasi"
+                value={newVideoTitle}
+                onChange={e => setNewVideoTitle(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Qisqacha tavsif (ixtiyoriy)"
+                value={newVideoDesc}
+                onChange={e => setNewVideoDesc(e.target.value)}
+              />
+              <input
+                type="url"
+                className="input-field"
+                placeholder="YouTube video URL (masalan: https://youtube.com/watch?v=...)"
+                value={newVideoUrl}
+                onChange={e => setNewVideoUrl(e.target.value)}
+                required
+              />
+              <button type="submit" className="btn btn-primary" disabled={videoLoading} style={{ alignSelf: 'flex-start', gap: '0.35rem' }}>
+                <Plus size={16} /> {videoLoading ? "Qo'shilmoqda..." : "Video dars qo'shish"}
+              </button>
+            </form>
+          </div>
+
+          {/* Video Lessons List */}
+          <div className="glass-panel" style={{ padding: '1.25rem' }}>
+            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', color: direction.color }}>
+              <Video size={18} /> Video darslar ({videos.length})
+            </h4>
+            {videos.length === 0 ? (
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', textAlign: 'center', padding: '1rem' }}>
+                Hali video darslar yo'q. Yuqoridagi forma orqali yangi video dars qo'shing.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {videos.map((video) => (
+                  <div key={video.id} style={{
+                    display: 'flex',
+                    gap: '1rem',
+                    padding: '1rem',
+                    background: 'var(--background)',
+                    borderRadius: '0.75rem',
+                    border: '1px solid var(--border)',
+                  }}>
+                    <div style={{
+                      width: '160px',
+                      height: '90px',
+                      borderRadius: '0.5rem',
+                      overflow: 'hidden',
+                      flexShrink: 0,
+                      background: '#000',
+                      position: 'relative',
+                    }}>
+                      {video.videoUrl ? (
+                        <iframe
+                          src={video.videoUrl.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')}
+                          title={video.title}
+                          style={{ width: '100%', height: '100%', border: 'none' }}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#666' }}>
+                          <Video size={32} />
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                        <h5 style={{ margin: '0 0 0.25rem 0', fontSize: '1rem', color: direction.color }}>
+                          {video.title}
+                        </h5>
+                        <button
+                          className="btn btn-danger"
+                          style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', flexShrink: 0 }}
+                          onClick={() => handleDeleteVideo(video.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                      {video.description && (
+                        <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                          {video.description}
+                        </p>
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <a
+                          href={video.videoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontSize: '0.8rem', color: direction.color, opacity: 0.8 }}
+                        >
+                          YouTube'da ochish →
+                        </a>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                          {new Date(video.createdAt).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

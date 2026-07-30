@@ -1,66 +1,136 @@
 import { Link } from 'react-router-dom';
-import { Leaf, Trophy, Video, TreePine, ArrowRight, Sparkles, Shield, Globe, GraduationCap, BookMarked } from 'lucide-react';
+import { Leaf, Trophy, Video, TreePine, ArrowRight, Shield, Globe, GraduationCap, BookMarked } from 'lucide-react';
 
 export default function Home() {
   return (
     <div className="container" style={{ paddingTop: '3rem', paddingBottom: '4rem' }}>
-      {/* Hero Section */}
-      <section style={{ textAlign: 'center', marginBottom: '3rem' }} className="fade-in">
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+      {/* Hero + Yo'nalishlar Tezkor Tugmalar — Toshloq IM uslubi */}
+      <div className="hero-split-layout fade-in" style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '2rem',
+        marginBottom: '3rem',
+        alignItems: 'start',
+      }}>
+        {/* Chap — Tezkor tugmalar (yo'nalishlar) */}
+        <section className="fade-in fade-in-delay-1">
           <div style={{
-            background: 'linear-gradient(135deg, var(--primary-light), var(--primary))',
-            width: '80px',
-            height: '80px',
-            borderRadius: '50%',
+            background: 'var(--surface)',
+            borderRadius: '1.25rem',
+            padding: '1.75rem',
+            border: '1px solid var(--border)',
+            boxShadow: 'var(--shadow-md)',
+            height: '100%',
             display: 'flex',
-            alignItems: 'center',
+            flexDirection: 'column',
             justifyContent: 'center',
-            boxShadow: '0 8px 24px rgba(16, 185, 129, 0.3)'
           }}>
-            <TreePine size={40} color="white" />
+            <p style={{
+              textAlign: 'center',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              color: 'var(--text-muted)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              marginBottom: '1.25rem',
+            }}>
+            Yo'nalishlar / Bo'limlar
+            </p>
+            <div className="direction-quick-access direction-quick-access-vertical">
+              {[
+                { id: 'jasorat', name: 'Jasorat', icon: Shield, color: '#dc2626', bg: '#fef2f2' },
+                { id: 'ibrat', name: 'Ibrat farzandlari', icon: Globe, color: '#2563eb', bg: '#eff6ff' },
+                { id: 'ustoz', name: 'Ustoz Al', icon: GraduationCap, color: '#7c3aed', bg: '#f5f3ff' },
+                { id: 'yashil-makon', name: 'Yashil makon', icon: TreePine, color: '#16a34a', bg: '#f0fdf4' },
+                { id: 'mutolaa', name: 'Mutolaa', icon: BookMarked, color: '#d97706', bg: '#fffbeb' },
+              ].map(dir => (
+                <Link
+                  key={dir.id}
+                  to="/yonalishlar"
+                  className="direction-quick-btn"
+                  style={{
+                    borderColor: dir.color,
+                    width: '100%',
+                    justifyContent: 'flex-start',
+                    padding: '0.85rem 1.25rem',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = `linear-gradient(135deg, ${dir.bg}, ${dir.color}15)`;
+                    e.currentTarget.style.borderColor = dir.color;
+                    e.currentTarget.style.color = dir.color;
+                    e.currentTarget.style.transform = 'translateX(6px)';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = '';
+                    e.currentTarget.style.borderColor = dir.color;
+                    e.currentTarget.style.color = '';
+                    e.currentTarget.style.transform = '';
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>{dir.name}</span>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-        <h1 style={{ 
-          fontSize: 'clamp(2rem, 5vw, 3rem)', 
-          color: 'var(--primary-dark)', 
-          marginBottom: '1rem',
-          lineHeight: 1.2
-        }}>
-          Toshloq bollar — Bizga qo'shiling!
-        </h1>
-        <p style={{ 
-          fontSize: 'clamp(1rem, 2.5vw, 1.25rem)', 
-          maxWidth: '700px', 
-          margin: '0 auto 2rem auto',
-          padding: '0 1rem'
-        }}>
-          Mahallangizni yashil hududga aylantiring. Daraxt eking, hududni tozalang, 
-          jarayonni videoga oling va AI orqali tangalar yig'ing. Har 2 haftada eng 
-          faol ishtirokchilar qimmatbaho sovg'alar bilan taqdirlanadi!
-        </p>
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <Link to="/register" className="btn btn-primary" style={{ 
-            fontSize: 'clamp(1rem, 2vw, 1.125rem)', 
-            padding: '0.875rem 2.5rem',
-            gap: '0.5rem'
+        </section>
+
+        {/* O'ng — Hero Section */}
+        <section style={{ textAlign: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+            <div style={{
+              background: 'linear-gradient(135deg, var(--primary-light), var(--primary))',
+              width: '80px',
+              height: '80px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 8px 24px rgba(16, 185, 129, 0.3)'
+            }}>
+              <TreePine size={40} color="white" />
+            </div>
+          </div>
+          <h1 style={{ 
+            fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', 
+            color: 'var(--primary-dark)', 
+            marginBottom: '1rem',
+            lineHeight: 1.2
           }}>
-            Hozir qo'shiling <ArrowRight size={20} />
-          </Link>
-          <Link to="/yonalishlar" className="btn btn-secondary" style={{ 
-            fontSize: 'clamp(1rem, 2vw, 1.125rem)', 
-            padding: '0.875rem 2.5rem',
-            gap: '0.5rem'
+            Toshloq bollar — Bizga qo'shiling!
+          </h1>
+          <p style={{ 
+            fontSize: 'clamp(0.9rem, 2vw, 1.1rem)', 
+            maxWidth: '550px', 
+            margin: '0 auto 2rem auto',
+            padding: '0 0.5rem'
           }}>
-            <Sparkles size={20} /> Yo'nalishlar
-          </Link>
-        </div>
-      </section>
+            Mahallangizni yashil hududga aylantiring. Daraxt eking, hududni tozalang, 
+            jarayonni videoga oling va AI orqali tangalar yig'ing. Har 2 haftada eng 
+            faol ishtirokchilar qimmatbaho sovg'alar bilan taqdirlanadi!
+          </p>
+          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link to="/register" className="btn btn-primary" style={{ 
+              fontSize: 'clamp(0.9rem, 1.5vw, 1rem)', 
+              padding: '0.75rem 2rem',
+              gap: '0.5rem'
+            }}>
+              Hozir qo'shiling <ArrowRight size={18} />
+            </Link>
+            <Link to="/yonalishlar" className="btn btn-secondary" style={{ 
+              fontSize: 'clamp(0.9rem, 1.5vw, 1rem)', 
+              padding: '0.75rem 2rem',
+              gap: '0.5rem'
+            }}>
+              Yo'nalishlar
+            </Link>
+          </div>
+        </section>
+      </div>
 
       {/* 5 Directions Section */}
-      <section style={{ marginTop: '4rem', marginBottom: '3rem' }}>
+      <section style={{ marginTop: '2rem', marginBottom: '3rem' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }} className="fade-in">
           <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', color: 'var(--primary-dark)', marginBottom: '0.75rem' }}>
-            <Sparkles size={24} style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
             5 Ta Asosiy Yo'nalish
           </h2>
           <p style={{ color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto' }}>
@@ -103,7 +173,7 @@ export default function Home() {
               }}
                 className="float"
               >
-                <dir.icon size={28} color={dir.color} />
+                <dir.icon size={24} />
               </div>
               <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.95rem', color: dir.color }}>{dir.name}</h4>
               <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{dir.desc}</p>

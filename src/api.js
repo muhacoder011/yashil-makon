@@ -64,10 +64,10 @@ async function apiRequest(path, options = {}) {
 }
 
 // ===== Auth =====
-export async function registerUser(phone, mahalla, password, name = '') {
+export async function registerUser(phone, mahalla, password, name = '', direction = '') {
   const data = await apiRequest('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ phone, mahalla, password, name: name || undefined }),
+    body: JSON.stringify({ phone, mahalla, password, name: name || undefined, direction: direction || undefined }),
   });
   setToken(data.token);
   setStoredUser(data.user);
@@ -157,4 +157,20 @@ export async function fetchUserStats(userId) {
 
 export async function fetchAdminActivities(limit = 100) {
   return await apiRequest(`/admin/activities?limit=${limit}`);
+}
+
+// ===== Video Lessons =====
+export async function createVideoLesson(title, description, videoUrl) {
+  return await apiRequest('/admin/video-lessons', {
+    method: 'POST',
+    body: JSON.stringify({ title, description, videoUrl }),
+  });
+}
+
+export async function fetchVideoLessons(direction = 'ustoz') {
+  return await apiRequest(`/admin/video-lessons?direction=${direction}`);
+}
+
+export async function deleteVideoLesson(id) {
+  return await apiRequest(`/admin/video-lessons/${id}`, { method: 'DELETE' });
 }

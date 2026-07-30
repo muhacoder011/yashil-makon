@@ -49,8 +49,25 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Dark mode via class (manual toggle) — overrides prefers-color-scheme */
+.dark-mode,
+.dark-mode :root {
+  --background: #0a0f1a;
+  --surface: #111827;
+  --surface-hover: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border: #1e293b;
+  --border-light: rgba(255,255,255,0.05);
+  
+  --shadow-md: 0 4px 15px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 10px 30px -3px rgba(0, 0, 0, 0.4), 0 4px 8px -2px rgba(0, 0, 0, 0.2);
+  --shadow-xl: 0 20px 50px -8px rgba(0, 0, 0, 0.5), 0 6px 12px -4px rgba(0, 0, 0, 0.3);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light-mode) {
     --background: #0a0f1a;
     --surface: #111827;
     --surface-hover: #1e293b;
@@ -376,6 +393,13 @@ img {
   border-color: rgba(16, 185, 129, 0.2);
 }
 
+.dark-mode .glass-panel {
+  background: rgba(17, 24, 39, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dark-mode .glass-panel::before {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
+}
 @media (prefers-color-scheme: dark) {
   .glass-panel {
     background: rgba(17, 24, 39, 0.7);
@@ -624,6 +648,9 @@ form > div {
   transition: background var(--transition-base);
 }
 
+.dark-mode .nav-header {
+  background: rgba(10, 15, 26, 0.8);
+}
 @media (prefers-color-scheme: dark) {
   .nav-header {
     background: rgba(10, 15, 26, 0.8);
@@ -716,6 +743,71 @@ form > div {
   color: var(--text-muted);
 }
 
+/* ===== Theme Toggle ===== */
+.theme-toggle-label {
+  display: inline;
+}
+
+@media (max-width: 768px) {
+  .theme-toggle-label {
+    display: none;
+  }
+}
+
+/* ===== Direction Quick-Access Cards (Toshloq IM style) ===== */
+.direction-quick-access {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.direction-quick-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.25rem;
+  border-radius: 1rem;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  text-decoration: none;
+  min-width: 140px;
+  justify-content: center;
+}
+
+.dark-mode .direction-quick-btn {
+  background: rgba(30, 41, 59, 0.8);
+  color: #f1f5f9;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.direction-quick-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+.direction-quick-btn:active {
+  transform: scale(0.97);
+}
+
+/* Toshloq IM style — vertical direction list on desktop home page */
+.direction-quick-access-vertical {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.direction-quick-access-vertical .direction-quick-btn {
+  min-width: unset;
+  border-radius: 0.85rem;
+}
+
 /* ============================================================
    UTILITY CLASSES
    ============================================================ */
@@ -752,6 +844,9 @@ form > div {
     z-index: 99;
   }
   
+  .dark-mode .nav-links {
+    background: rgba(10, 15, 26, 0.95);
+  }
   @media (prefers-color-scheme: dark) {
     .nav-links { background: rgba(10, 15, 26, 0.95); }
   }
@@ -960,6 +1055,22 @@ form > div {
     padding-right: 0 !important;
   }
   
+  .hero-split-layout {
+    grid-template-columns: 1fr !important;
+    gap: 1.5rem !important;
+  }
+  
+  .direction-quick-access-vertical {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+  }
+  
+  .direction-quick-access-vertical .direction-quick-btn {
+    flex: 1;
+    min-width: 140px;
+    border-radius: 0.85rem;
+  }
+  
   /* Make tables scrollable horizontally */
   table, 
   [style*="overflow-x"] {
@@ -1093,6 +1204,223 @@ form > div {
 /* Yashil makon — Tabiiy va organik uslub */
 .dir-yashil-makon .direction-header::after {
   content: '🌱';
+
+/* ============================================================
+   ENHANCED MOBILE RESPONSIVENESS — Added 2026-07-30
+   ============================================================ */
+
+/* Two-column layout (left sidebar + content) */
+.layout-two-col {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.layout-sidebar {
+  flex: 0 0 280px;
+  min-width: 250px;
+  position: sticky;
+  top: 100px;
+}
+
+.layout-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Left sidebar direction cards style */
+.sidebar-direction-card {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  border: 1px solid rgba(255,255,255,0.15);
+  text-align: center;
+}
+
+.dark-mode .sidebar-direction-card {
+  background: rgba(17, 24, 39, 0.5);
+  border-color: rgba(255,255,255,0.08);
+}
+
+/* Ultra-small phones (320px - 400px) */
+@media (max-width: 400px) {
+  .container { padding: 0 0.5rem; }
+  .glass-panel { padding: 0.85rem; border-radius: var(--radius-sm); }
+  .btn { padding: 0.6rem 1rem; font-size: 0.82rem; min-height: 40px; }
+  .input-field { padding: 0.6rem 0.75rem; font-size: 0.82rem; }
+  h1 { font-size: 1.3rem !important; }
+  h2 { font-size: 1.1rem !important; }
+  h3 { font-size: 0.95rem !important; }
+  p { font-size: 0.82rem; }
+  .brand { font-size: 1rem; }
+  .nav-header { padding: 0.5rem 0; }
+  
+  /* Stack all grids */
+  [style*="display: grid"] { grid-template-columns: 1fr !important; }
+  
+  /* Direction cards inline */
+  .direction-quick-access-vertical { gap: 0.4rem; }
+  .direction-quick-btn { padding: 0.5rem 0.85rem; font-size: 0.78rem; }
+}
+
+/* Small phones (400px - 576px) */
+@media (max-width: 576px) {
+  .layout-two-col {
+    flex-direction: column !important;
+    gap: 1rem !important;
+  }
+  
+  .layout-sidebar {
+    flex: none !important;
+    width: 100% !important;
+    min-width: unset !important;
+    position: static !important;
+    order: -1;
+  }
+  
+  .layout-content {
+    width: 100% !important;
+  }
+  
+  .sidebar-direction-card {
+    padding: 1rem;
+  }
+  
+  .sidebar-direction-card .direction-quick-access-vertical {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  
+  .sidebar-direction-card .direction-quick-btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.78rem;
+  }
+  
+  /* Fix register/login form */
+  [class*="Register"] .layout-two-col,
+  [class*="Login"] .layout-two-col {
+    flex-direction: column !important;
+  }
+  
+  /* Dashboard */
+  .dashboard-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
+  }
+  
+  .dashboard-direction-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem !important;
+  }
+  
+  /* Rating page */
+  .rating-stats-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem !important;
+  }
+}
+
+/* Tablets (577px - 900px) */
+@media (min-width: 577px) and (max-width: 900px) {
+  .layout-two-col {
+    flex-direction: column !important;
+    gap: 1.5rem !important;
+  }
+  
+  .layout-sidebar {
+    flex: none !important;
+    width: 100% !important;
+    min-width: unset !important;
+    position: static !important;
+    order: -1;
+  }
+  
+  .layout-content {
+    width: 100% !important;
+  }
+  
+  .sidebar-direction-card {
+    padding: 1.25rem;
+  }
+  
+  .sidebar-direction-card .direction-quick-access-vertical {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .sidebar-direction-card .direction-quick-btn {
+    flex: 1;
+    min-width: 130px;
+  }
+}
+
+/* All mobile responsive fixes */
+@media (max-width: 768px) {
+  /* Register/Login form cards full width */
+  .register-form-card,
+  .login-form-card {
+    max-width: 100% !important;
+    min-width: unset !important;
+  }
+  
+  /* Direction header on mobile */
+  .direction-header {
+    padding: 1rem !important;
+  }
+  
+  .direction-header > div > div {
+    flex-direction: column !important;
+    text-align: center !important;
+  }
+  
+  /* Profile page fixes */
+  .profile-header {
+    flex-direction: column !important;
+    text-align: center !important;
+  }
+  
+  /* Activity filter scrollable */
+  .activity-filters {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+    padding-bottom: 0.5rem;
+  }
+  .activity-filters::-webkit-scrollbar { display: none; }
+  
+  /* Admin page responsive */
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
+  }
+  
+  /* Direction admin page */
+  .direction-admin-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+  }
+  .direction-admin-tabs::-webkit-scrollbar { display: none; }
+  
+  /* Video player responsive */
+  iframe {
+    max-width: 100% !important;
+  }
+  
+  /* Prevent horizontal scroll */
+  body { overflow-x: hidden; }
+  .container { overflow-x: hidden; }
+}
   position: absolute;
   top: 10px;
   right: 20px;

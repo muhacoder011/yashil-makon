@@ -4,13 +4,16 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Eye, EyeOff, UserPlus, Phone, MessageCircle, CheckCircle,
   ArrowRight, AlertCircle, Loader2, TreePine, Lock, User, MapPin,
-  CheckCircle2,
+  CheckCircle2, Shield, Globe, GraduationCap, Leaf, BookMarked, Sparkles,
+  ChevronDown, ChevronUp, Star,
 } from 'lucide-react';
 import { registerUser, sendOtp, verifyOtp } from './api';
+import { ALL_DIRECTIONS } from './ai/index';
 
 export default function Register() {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1); // 1=phone, 2=otp, 3=details
+  const [step, setStep] = useState(0); // 0=direction, 1=phone, 2=otp, 3=details
+  const [selectedDirection, setSelectedDirection] = useState(null);
   const [phone, setPhone] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -28,6 +31,7 @@ export default function Register() {
   const [success, setSuccess] = useState(false);
   const [devCode, setDevCode] = useState('');
   const [isDevMode, setIsDevMode] = useState(false);
+  const [expandedSardor, setExpandedSardor] = useState(null);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -137,7 +141,7 @@ export default function Register() {
     }
 
     try {
-      await registerUser(phone, formData.mahalla, formData.password, formData.name);
+      await registerUser(phone, formData.mahalla, formData.password, formData.name, selectedDirection?.id || '');
       setSuccess(true);
       setTimeout(() => {
         navigate('/dashboard');
@@ -169,32 +173,273 @@ export default function Register() {
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', padding: '0 1rem' }}>
-      <div style={{ width: '100%', maxWidth: '420px' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          style={{
-            width: '100%',
-            background: 'white',
-            borderRadius: '1.5rem',
-            padding: '1.5rem 1.5rem 2rem',
-            boxShadow: '0 20px 60px -12px rgba(0,0,0,0.15), 0 4px 18px -4px rgba(0,0,0,0.05)',
-            border: '1px solid rgba(226,232,240,0.8)',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Decorative top colored line */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '6px',
-            background: 'linear-gradient(90deg, #6366f1, #7C3AED)',
-          }} />
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', minHeight: '80vh', padding: '2rem 1rem' }}>
+      <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', width: '100%', maxWidth: '780px', flexWrap: 'wrap', justifyContent: 'center' }}>
+
+        {/* Chap — Yo'nalishlar / Bo'limlar tezkor tugmalar */}
+        <div style={{ flex: '0 0 280px', minWidth: '250px' }}>
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
+            style={{
+              background: 'rgba(255,255,255,0.08)',
+              backdropFilter: 'blur(12px)',
+              borderRadius: '1.25rem',
+              padding: '1.75rem',
+              border: '1px solid rgba(255,255,255,0.15)',
+              textAlign: 'center',
+            }}
+          >
+            <p style={{
+              color: 'rgba(255,255,255,0.7)',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              marginBottom: '1.25rem',
+            }}>
+              Yo'nalishlar / Bo'limlar
+            </p>
+            <div className="direction-quick-access direction-quick-access-vertical" style={{ justifyContent: 'center' }}>
+              {ALL_DIRECTIONS.map(dir => {
+                const Icon = dir.id === 'jasorat' ? Shield : dir.id === 'ibrat' ? Globe : dir.id === 'ustoz' ? GraduationCap : dir.id === 'yashil-makon' ? Leaf : BookMarked;
+                return (
+                  <Link
+                    key={dir.id}
+                    to="/yonalishlar"
+                    className="direction-quick-btn"
+                    style={{
+                      borderColor: dir.color,
+                      width: '100%',
+                      justifyContent: 'flex-start',
+                      padding: '0.75rem 1rem',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = dir.bgGradient;
+                      e.currentTarget.style.borderColor = dir.color;
+                      e.currentTarget.style.color = dir.color;
+                      e.currentTarget.style.transform = 'translateX(4px)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = '';
+                      e.currentTarget.style.borderColor = dir.color;
+                      e.currentTarget.style.color = '';
+                      e.currentTarget.style.transform = '';
+                    }}
+                  >
+                    <span style={{ fontWeight: 600 }}>{dir.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <Link
+              to="/yonalishlar"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: 'rgba(255,255,255,0.6)',
+                fontSize: '0.8rem',
+                marginTop: '0.75rem',
+                textDecoration: 'none',
+                fontWeight: 500,
+                transition: 'color 0.2s',
+                borderBottom: '1px dashed rgba(255,255,255,0.2)',
+                paddingBottom: '0.15rem',
+              }}
+              onMouseEnter={e => e.currentTarget.style.color = 'white'}
+              onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}
+            >
+              Barcha yo'nalishlarni ko'rish <ArrowRight size={14} />
+            </Link>
+          </motion.div>
+
+          {/* Toshloq Sardorlari */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.35, ease: "easeOut" }}
+            style={{
+              marginTop: '1rem',
+              background: 'rgba(255,255,255,0.08)',
+              backdropFilter: 'blur(12px)',
+              borderRadius: '1.25rem',
+              padding: '1.25rem',
+              border: '1px solid rgba(255,255,255,0.15)',
+            }}
+          >
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              marginBottom: '1rem',
+              color: 'rgba(255,255,255,0.8)',
+            }}>
+              <Star size={16} />
+              <p style={{
+                margin: 0,
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                flex: 1,
+                textAlign: 'left',
+              }}>
+                Toshloq Sardorlari
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {ALL_DIRECTIONS.map(dir => {
+                const Icon = dir.id === 'jasorat' ? Shield : dir.id === 'ibrat' ? Globe : dir.id === 'ustoz' ? GraduationCap : dir.id === 'yashil-makon' ? Leaf : BookMarked;
+                const isExpanded = expandedSardor === dir.id;
+                return (
+                  <div
+                    key={dir.id}
+                    style={{
+                      background: isExpanded ? `${dir.color}15` : 'rgba(255,255,255,0.05)',
+                      borderRadius: '0.75rem',
+                      border: `1px solid ${isExpanded ? dir.color : 'rgba(255,255,255,0.1)'}`,
+                      overflow: 'hidden',
+                      transition: 'all 0.3s ease',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedSardor(isExpanded ? null : dir.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.6rem',
+                        width: '100%',
+                        padding: '0.65rem 0.75rem',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'rgba(255,255,255,0.9)',
+                        textAlign: 'left',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      <div style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '8px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: dir.color,
+                        flexShrink: 0,
+                      }}>
+                        <Icon size={14} color="white" />
+                      </div>
+                      <span style={{ flex: 1 }}>{dir.name}</span>
+                      <span style={{
+                        fontSize: '0.65rem',
+                        color: 'rgba(255,255,255,0.5)',
+                        fontWeight: 500,
+                      }}>
+                        {dir.title}
+                      </span>
+                      {isExpanded ? <ChevronUp size={14} style={{ flexShrink: 0 }} /> : <ChevronDown size={14} style={{ flexShrink: 0 }} />}
+                    </button>
+
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: "easeInOut" }}
+                        style={{ padding: '0 0.75rem 0.75rem' }}
+                      >
+                        <div style={{
+                          padding: '0.75rem',
+                          background: 'rgba(0,0,0,0.15)',
+                          borderRadius: '0.6rem',
+                          fontSize: '0.72rem',
+                          lineHeight: 1.6,
+                          color: 'rgba(255,255,255,0.8)',
+                        }}>
+                          <p style={{ margin: '0 0 0.5rem' }}>{dir.description}</p>
+                          {dir.responsibilities && dir.responsibilities.length > 0 && (
+                            <>
+                              <p style={{
+                                margin: '0.5rem 0 0.35rem',
+                                fontWeight: 700,
+                                fontSize: '0.65rem',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.05em',
+                                color: dir.color,
+                              }}>
+                                Vazifalar:
+                              </p>
+                              <ul style={{ margin: 0, paddingLeft: '1rem' }}>
+                                {dir.responsibilities.map((r, i) => (
+                                  <li key={i} style={{ marginBottom: '0.2rem' }}>{r}</li>
+                                ))}
+                              </ul>
+                            </>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <Link
+              to="/yonalishlar"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: 'rgba(255,255,255,0.6)',
+                fontSize: '0.8rem',
+                marginTop: '0.75rem',
+                textDecoration: 'none',
+                fontWeight: 500,
+                transition: 'color 0.2s',
+                borderBottom: '1px dashed rgba(255,255,255,0.2)',
+                paddingBottom: '0.15rem',
+              }}
+              onMouseEnter={e => e.currentTarget.style.color = 'white'}
+              onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}
+            >
+              Batafsil ma'lumot <ArrowRight size={14} />
+            </Link>
+          </motion.div>
+        </div>
+
+        {/* O'ng — Ro'yxatdan o'tish formasi */}
+        <div style={{ flex: 1, maxWidth: '420px', minWidth: '320px' }}>
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            style={{
+              width: '100%',
+              background: 'white',
+              borderRadius: '1.5rem',
+              padding: '1.5rem 1.5rem 2rem',
+              boxShadow: '0 20px 60px -12px rgba(0,0,0,0.15), 0 4px 18px -4px rgba(0,0,0,0.05)',
+              border: '1px solid rgba(226,232,240,0.8)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Decorative top colored line */}
+            <div style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: '6px',
+              background: 'linear-gradient(90deg, #6366f1, #7C3AED)',
+            }} />
 
           {/* Card Header */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', margin: '0.25rem 0 1rem' }}>
@@ -240,7 +485,7 @@ export default function Register() {
 
             {/* Steps indicator */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem' }}>
-              {[1, 2, 3].map((s) => (
+              {[0, 1, 2, 3].map((s) => (
                 <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <div style={{
                     width: '2rem',
@@ -255,7 +500,7 @@ export default function Register() {
                     color: step >= s ? 'white' : '#94a3b8',
                     transition: 'all 0.3s',
                   }}>
-                    {step > s ? <CheckCircle size={14} /> : s}
+                    {step > s ? <CheckCircle size={14} /> : s + 1}
                   </div>
                   {s < 3 && (
                     <div style={{
@@ -281,6 +526,7 @@ export default function Register() {
               padding: '0.375rem 1rem',
               borderRadius: '0.75rem',
             }}>
+              {step === 0 && "Yo'nalishni tanlang"}
               {step === 1 && "Ro'yxatdan o'tish"}
               {step === 2 && "SMS kodni kiriting"}
               {step === 3 && "Ma'lumotlarni to'ldiring"}
@@ -288,6 +534,112 @@ export default function Register() {
           </div>
 
           <AnimatePresence mode="wait">
+            {/* Step 0: Direction Selection */}
+            {step === 0 && !success && (
+              <motion.div
+                key="step-0"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+              >
+                <p style={{ color: '#64748b', fontSize: '0.8rem', textAlign: 'center', margin: 0, lineHeight: 1.5 }}>
+                  Qaysi yo'nalish bo'yicha faoliyat olib borasiz? Tanlang va ro'yxatdan o'ting.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {ALL_DIRECTIONS.map(dir => {
+                    const Icon = dir.id === 'jasorat' ? Shield : dir.id === 'ibrat' ? Globe : dir.id === 'ustoz' ? GraduationCap : dir.id === 'yashil-makon' ? Leaf : BookMarked;
+                    const isSelected = selectedDirection?.id === dir.id;
+                    return (
+                      <button
+                        key={dir.id}
+                        type="button"
+                        onClick={() => setSelectedDirection(dir)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.75rem',
+                          padding: '0.85rem 1rem',
+                          borderRadius: '0.85rem',
+                          border: `2px solid ${isSelected ? dir.color : '#e2e8f0'}`,
+                          background: isSelected ? dir.bgGradient : 'white',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                          textAlign: 'left',
+                          width: '100%',
+                          boxShadow: isSelected ? `0 4px 12px ${dir.color}33` : 'none',
+                        }}
+                        onMouseEnter={e => {
+                          if (!isSelected) {
+                            e.currentTarget.style.borderColor = dir.color;
+                            e.currentTarget.style.background = dir.bgGradient;
+                          }
+                        }}
+                        onMouseLeave={e => {
+                          if (!isSelected) {
+                            e.currentTarget.style.borderColor = '#e2e8f0';
+                            e.currentTarget.style.background = 'white';
+                          }
+                        }}
+                      >
+                        <div style={{
+                          width: '40px',
+                          height: '40px',
+                          borderRadius: '10px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: isSelected ? dir.color : '#f1f5f9',
+                          transition: 'background 0.2s',
+                          flexShrink: 0,
+                        }}>
+                          <Icon size={20} color={isSelected ? 'white' : dir.color} />
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <strong style={{ fontSize: '0.9rem', color: isSelected ? dir.color : '#1e293b', display: 'block' }}>
+                            {dir.name}
+                          </strong>
+                          <span style={{ fontSize: '0.75rem', color: isSelected ? dir.color : '#64748b', opacity: isSelected ? 0.9 : 1 }}>
+                            {dir.title}
+                          </span>
+                        </div>
+                        {isSelected && <CheckCircle size={20} color={dir.color} />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { if (selectedDirection) setStep(1); }}
+                  disabled={!selectedDirection}
+                  style={{
+                    width: '100%',
+                    background: selectedDirection ? 'linear-gradient(135deg, #6366f1, #4f46e5)' : '#e2e8f0',
+                    color: selectedDirection ? 'white' : '#94a3b8',
+                    fontWeight: 700,
+                    padding: '0.75rem 1rem',
+                    borderRadius: '0.75rem',
+                    border: 'none',
+                    boxShadow: selectedDirection ? '0 4px 15px rgba(99,102,241,0.3)' : 'none',
+                    cursor: selectedDirection ? 'pointer' : 'not-allowed',
+                    transition: 'all 0.2s ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    fontSize: '0.75rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    marginTop: '0.5rem',
+                  }}
+                  onMouseEnter={e => { if (selectedDirection) { e.currentTarget.style.background = 'linear-gradient(135deg, #4f46e5, #4338ca)'; e.currentTarget.style.boxShadow = '0 8px 25px rgba(99,102,241,0.4)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}}
+                  onMouseLeave={e => { if (selectedDirection) { e.currentTarget.style.background = 'linear-gradient(135deg, #6366f1, #4f46e5)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(99,102,241,0.3)'; e.currentTarget.style.transform = 'none'; }}}
+                >
+                  <ArrowRight size={16} /> Davom etish
+                </button>
+              </motion.div>
+            )}
+
             {/* Step 1: Phone Number */}
             {step === 1 && !success && (
               <motion.form
@@ -298,6 +650,53 @@ export default function Register() {
                 onSubmit={handleSendOtp}
                 style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
               >
+                {selectedDirection && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.5rem 0.75rem',
+                    background: `${selectedDirection.color}10`,
+                    borderRadius: '0.6rem',
+                    border: `1px solid ${selectedDirection.color}22`,
+                  }}>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: selectedDirection.color,
+                      flexShrink: 0,
+                    }}>
+                      {(() => {
+                        const I = selectedDirection.id === 'jasorat' ? Shield : selectedDirection.id === 'ibrat' ? Globe : selectedDirection.id === 'ustoz' ? GraduationCap : selectedDirection.id === 'yashil-makon' ? Leaf : BookMarked;
+                        return <I size={12} color="white" />;
+                      })()}
+                    </div>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: selectedDirection.color, flex: 1 }}>
+                      {selectedDirection.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStep(0)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#94a3b8',
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        textDecoration: 'underline',
+                        padding: 0,
+                      }}
+                    >
+                      O'zgartirish
+                    </button>
+                  </div>
+                )}
+
                 {error && (
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
@@ -574,6 +973,42 @@ export default function Register() {
                   </p>
                 </div>
 
+                {selectedDirection && (
+                  <div style={{
+                    background: `${selectedDirection.color}10`,
+                    border: `1px solid ${selectedDirection.color}33`,
+                    borderRadius: '0.75rem',
+                    padding: '0.65rem 1rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                  }}>
+                    <div style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: selectedDirection.color,
+                      flexShrink: 0,
+                    }}>
+                      {(() => {
+                        const I = selectedDirection.id === 'jasorat' ? Shield : selectedDirection.id === 'ibrat' ? Globe : selectedDirection.id === 'ustoz' ? GraduationCap : selectedDirection.id === 'yashil-makon' ? Leaf : BookMarked;
+                        return <I size={16} color="white" />;
+                      })()}
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: '0.8rem', color: selectedDirection.color, display: 'block' }}>
+                        {selectedDirection.name}
+                      </strong>
+                      <span style={{ fontSize: '0.7rem', color: selectedDirection.color, opacity: 0.8 }}>
+                        {selectedDirection.title}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>
                     <User size={14} style={{ marginRight: '0.3rem', verticalAlign: 'middle' }} />
@@ -768,7 +1203,8 @@ export default function Register() {
             </Link>
           )}
         </motion.div>
-      </div>
+        </div>{/* .form-right */}
+      </div>{/* .flex-row */}
     </div>
   );
 }

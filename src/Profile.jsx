@@ -192,7 +192,7 @@ export default function Profile() {
               onClick={() => setActiveFilter(dir.id)}
               style={{ fontSize: '0.8rem', padding: '0.35rem 0.7rem', background: activeFilter === dir.id ? dir.color : undefined }}
             >
-              <dir.icon size={18} style={{verticalAlign: 'middle'}} /> {dir.name}
+              {dir.icon} {dir.name}
             </button>
           ))}
         </div>

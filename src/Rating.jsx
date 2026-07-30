@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Trophy, Medal, Award, Users, Crown, TrendingUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Trophy, Medal, Award, Users, Crown, TrendingUp, Shield, Globe, GraduationCap, Leaf, BookMarked } from 'lucide-react';
 import { fetchUsers } from './api';
+import { ALL_DIRECTIONS } from './ai/index';
 
 export default function Rating() {
   const [users, setUsers] = useState([]);
+  const allDirections = ALL_DIRECTIONS;
 
   useEffect(() => {
     fetchUsers().then(setUsers);
@@ -51,7 +54,57 @@ export default function Rating() {
 
   return (
     <div className="container" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 3rem' }}>
-      {/* Header */}
+      <div className="layout-two-col">
+        {/* Chap — Yo'nalishlar tezkor sidebar */}
+        <div className="layout-sidebar">
+          <div className="sidebar-direction-card fade-in">
+            <p style={{
+              color: 'var(--text-muted)',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              marginBottom: '1rem',
+            }}>
+              Yo'nalishlar / Bo'limlar
+            </p>
+            <div className="direction-quick-access direction-quick-access-vertical" style={{ justifyContent: 'center' }}>
+              {allDirections.map(dir => {
+                const Icon = dir.id === 'jasorat' ? Shield : dir.id === 'ibrat' ? Globe : dir.id === 'ustoz' ? GraduationCap : dir.id === 'yashil-makon' ? Leaf : BookMarked;
+                return (
+                  <Link
+                    key={dir.id}
+                    to="/yonalishlar"
+                    className="direction-quick-btn"
+                    style={{
+                      borderColor: dir.color,
+                      width: '100%',
+                      justifyContent: 'flex-start',
+                      padding: '0.7rem 1rem',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = dir.bgGradient;
+                      e.currentTarget.style.color = dir.color;
+                      e.currentTarget.style.transform = 'translateX(4px)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = '';
+                      e.currentTarget.style.color = '';
+                      e.currentTarget.style.transform = '';
+                    }}
+                  >
+                    <Icon size={18} color={dir.color} />
+                    <span style={{ fontWeight: 600 }}>{dir.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* O'ng — Asosiy kontent */}
+        <div className="layout-content">
+          {/* Header */}
       <div className="fade-in" style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         <div style={{
           background: 'linear-gradient(135deg, var(--primary-light), var(--primary))',
@@ -211,7 +264,9 @@ export default function Rating() {
             );
           })
         )}
-      </div>
+      </div>{/* .mobile-cards */}
+        </div>{/* .layout-content */}
+      </div>{/* .layout-two-col */}
     </div>
   );
 }

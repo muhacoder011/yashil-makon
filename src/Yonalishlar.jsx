@@ -142,24 +142,10 @@ function DirectionCard({ direction, onSelect }) {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1rem' }}>
-        <div style={{
-          background: design.iconBg,
-          width: '72px',
-          height: '72px',
-          borderRadius: '18px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          boxShadow: `0 6px 16px ${direction.color}22`,
-          border: `2px solid ${direction.color}22`,
-          fontSize: '2rem',
-        }}>
-          {design.decorativeIcon}
-        </div>
+        {/* Icon removed */}
         <div style={{ flex: 1 }}>
           <h3 style={{ margin: 0, fontSize: '1.25rem', color: direction.color, fontFamily: design.fontAccent }}>
-            {direction.icon} {direction.name}
+            {direction.name}
           </h3>
           <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
             {direction.title}
@@ -741,7 +727,6 @@ function DirectionDetail({ direction, onBack }) {
             onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05) rotate(3deg)'; }}
             onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1) rotate(0deg)'; }}
           >
-            {design.decorativeIcon || direction.icon}
           </div>
           <div>
             <h2 style={{ margin: 0, color: direction.color, fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)', fontFamily: design.fontAccent }}>
@@ -823,11 +808,9 @@ function SuggestionModal({ guide, onClose, onRefresh }) {
             flexShrink: 0,
             border: `2px solid ${dirColor}33`,
           }}>
-            <span style={{ fontSize: '2rem' }}>{design?.decorativeIcon || guide.direction?.icon}</span>
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.3rem' }}>
-              <span style={{ fontSize: '1.8rem' }}>{guide.direction?.icon}</span>
               <h2 style={{ margin: 0, fontSize: '1.5rem', color: dirColor, fontFamily: design?.fontAccent }}>
                 {guide.direction?.name}
               </h2>

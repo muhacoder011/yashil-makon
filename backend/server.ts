@@ -5,7 +5,10 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
 import { PrismaClient } from './generated/prisma/client';
-import { sendOtp, generateOtpCode } from './services/sms.ts';
+/** Generate a random 6-digit OTP code */
+function generateOtpCode(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
 
 const adapter = new PrismaLibSql({
   url: process.env.DATABASE_URL || 'file:./dev.db',
@@ -16,7 +19,6 @@ const app = express();
 const JWT_SECRET = process.env.JWT_SECRET || 'yashil-makon-secret-key-change-in-production';
 const SALT_ROUNDS = 10;
 const OTP_EXPIRY_MINUTES = 5;
-const SMS_DEV_MODE = process.env.SMS_DEV_MODE === 'true';
 
 app.use(cors());
 app.use(express.json());
@@ -162,17 +164,12 @@ app.post('/api/auth/send-otp', async (req, res) => {
       data: { phone: normalizedPhone, code, expiresAt },
     });
 
-    // Send OTP via SMS
-    await sendOtp(normalizedPhone, code);
-
     const response: any = {
-      message: 'Tasdiqlash kodi SMS orqali yuborildi',
+      message: 'Tasdiqlash kodi yuborildi',
+      code,
+      devMode: true,
       expiresIn: OTP_EXPIRY_MINUTES * 60,
     };
-    if (SMS_DEV_MODE) {
-      response.code = code;
-      response.devMode = true;
-    }
 
     res.json(response);
   } catch (err) {
@@ -388,6 +385,120 @@ app.get('/api/admin/activities', async (req, res) => {
       include: { user: { select: { name: true, mahalla: true } } },
     });
     res.json(activities);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// ===== Admin: Verify admin role middleware =====
+function verifyAdminRole(...allowedRoles) {
+  return async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Token talab qilinadi' });
+    }
+    const token = authHeader.split(' ')[1];
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+      if (!user) return res.status(401).json({ error: 'Foydalanuvchi topilmadi' });
+      if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+        return res.status(403).json({ error: 'Sizda bu amalni bajarish uchun huquq yo\'q' });
+      }
+      req.userId = user.id;
+      req.userRole = user.role;
+      req.userDirection = user.direction;
+      next();
+    } catch {
+      return res.status(401).json({ error: 'Token yaroqsiz' });
+    }
+  };
+}
+
+// ===== Video Lessons =====
+
+// Create a video lesson (only ustoz admin)
+app.post('/api/admin/video-lessons', verifyAdminRole('super_admin', 'direction_admin'), async (req, res) => {
+  const { title, description, videoUrl } = req.body;
+  
+  // Faqat super_admin yoki ustoz yo'nalishidagi admin yaratishi mumkin
+  if (req.userRole !== 'super_admin' && req.userDirection !== 'ustoz') {
+    return res.status(403).json({ error: 'Faqat Ustoz AI admini video dars qo\'sha oladi' });
+  }
+
+  if (!title || !videoUrl) {
+    return res.status(400).json({ error: 'Sarlavha va video URL majburiy!' });
+  }
+
+  try {
+    const lesson = await prisma.videoLesson.create({
+      data: {
+        title,
+        description: description || '',
+        videoUrl,
+        direction: 'ustoz',
+        createdById: req.userId,
+      },
+    });
+    res.status(201).json(lesson);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// Get all video lessons
+app.get('/api/admin/video-lessons', async (req, res) => {
+  try {
+    const lessons = await prisma.videoLesson.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { createdBy: { select: { name: true } } },
+    });
+    res.json(lessons);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// Delete a video lesson
+app.delete('/api/admin/video-lessons/:id', verifyAdminRole('super_admin', 'direction_admin'), async (req, res) => {
+  const { id } = req.params;
+  try {
+    const lesson = await prisma.videoLesson.findUnique({ where: { id } });
+    if (!lesson) return res.status(404).json({ error: 'Video dars topilmadi' });
+    
+    // Faqat super_admin yoki o'z yaratgan darsini o'chira oladi
+    if (req.userRole !== 'super_admin' && lesson.createdById !== req.userId) {
+      return res.status(403).json({ error: 'Siz bu darsni o\'chira olmaysiz' });
+    }
+
+    await prisma.videoLesson.delete({ where: { id } });
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server xatosi' });
+  }
+});
+
+// ===== Direction Admin: Get direction-specific data =====
+app.get('/api/admin/direction/:direction', async (req, res) => {
+  const { direction } = req.params;
+  const { limit } = req.query;
+  try {
+    const activities = await prisma.activity.findMany({
+      where: { direction },
+      orderBy: { createdAt: 'desc' },
+      take: limit ? parseInt(limit) : 100,
+      include: { user: { select: { name: true, mahalla: true } } },
+    });
+    const users = await prisma.user.findMany({ orderBy: { coins: 'desc' } });
+    const videoLessons = await prisma.videoLesson.findMany({
+      where: { direction },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json({ activities, users, videoLessons });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server xatosi' });
